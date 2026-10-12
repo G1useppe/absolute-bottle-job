@@ -43,7 +43,6 @@ export default function BottleLineup({ wines }: { wines: WineItem[] }) {
   const [saveSuccess, setSaveSuccess] = useState(false)
   const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null)
 
-  // Sync local spreadsheet state whenever the database updates
   useEffect(() => {
     const initialMap: Record<number, WineItem> = {}
     wines.forEach((w) => {
@@ -53,7 +52,6 @@ export default function BottleLineup({ wines }: { wines: WineItem[] }) {
     setConfirmDeleteId(null)
   }, [wines])
 
-  // Identify which rows have unsaved edits compared to the database
   const dirtyIds = useMemo(() => {
     const set = new Set<number>()
     wines.forEach((orig) => {
@@ -75,10 +73,13 @@ export default function BottleLineup({ wines }: { wines: WineItem[] }) {
     return set
   }, [wines, drafts])
 
+  // Cards mode shows in-stock bottles; Spreadsheet mode shows the entire database
   const filteredWines = useMemo(() => {
+    const baseList =
+      mode === 'cards' ? wines.filter((w) => w.quantity > 0) : wines
     const q = normalizeGiSearch(filterText)
-    if (!q) return wines
-    return wines.filter((w) => {
+    if (!q) return baseList
+    return baseList.filter((w) => {
       const hay = normalizeGiSearch(
         `${w.winery} ${w.name || ''} ${w.gi} ${w.grapeVariety} ${w.styleCategory} ${
           w.vintage || ''
@@ -86,7 +87,7 @@ export default function BottleLineup({ wines }: { wines: WineItem[] }) {
       )
       return hay.includes(q)
     })
-  }, [wines, filterText])
+  }, [wines, filterText, mode])
 
   const handleCellChange = (
     id: number,
@@ -171,7 +172,6 @@ export default function BottleLineup({ wines }: { wines: WineItem[] }) {
 
   return (
     <section>
-      {/* Header Bar with Search & Mode Switcher */}
       <div className="mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h2
@@ -182,13 +182,12 @@ export default function BottleLineup({ wines }: { wines: WineItem[] }) {
           </h2>
           <p className="text-xs opacity-75 font-medium">
             {mode === 'cards'
-              ? 'Menu view — switch to Spreadsheet Mode to bulk-edit or fix typos'
+              ? 'Active cellar bottles — switch to Spreadsheet Mode to bulk-edit all records'
               : 'Spreadsheet Mode — Tab across cells to edit, then hit Enter or Save Changes'}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          {/* Quick Filter Input */}
           <div className="relative flex items-center">
             <Search
               size={14}
@@ -203,7 +202,6 @@ export default function BottleLineup({ wines }: { wines: WineItem[] }) {
             />
           </div>
 
-          {/* Cards vs Spreadsheet Toggle */}
           <div className="inline-flex rounded-xl p-1 theme-recessed gap-1">
             <button
               type="button"
@@ -233,30 +231,25 @@ export default function BottleLineup({ wines }: { wines: WineItem[] }) {
         </div>
       </div>
 
-      {/* Empty State */}
-      {wines.length === 0 ? (
+      {filteredWines.length === 0 && mode === 'cards' ? (
         <div className="text-center py-16 theme-card rounded-3xl opacity-80 font-semibold">
-          Cellar is currently dry. Tap any cubby in the rack above to stash your
-          first bottle!
+          No active bottles matching filter. Check the Cork Archive or switch to
+          Spreadsheet Mode!
         </div>
       ) : mode === 'cards' ? (
-        /* ================= CARD GRID MODE ================= */
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
           {filteredWines.map((wine) => (
             <WineCard key={wine.id} wine={wine} />
           ))}
         </div>
       ) : (
-        /* ================= EXCEL SPREADSHEET MODE ================= */
         <div className="theme-card rounded-3xl overflow-hidden">
-          {/* Native Autocomplete List for GI Cells */}
           <datalist id="official-gi-datalist">
             {ALL_KNOWN_GIS.map((gi) => (
               <option key={gi} value={gi} />
             ))}
           </datalist>
 
-          {/* Spreadsheet Action Bar */}
           <div className="p-4 border-b-2 border-[var(--border-ink)] theme-recessed flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2 text-xs font-bold">
               <span
@@ -300,7 +293,6 @@ export default function BottleLineup({ wines }: { wines: WineItem[] }) {
             </div>
           </div>
 
-          {/* Validation Error Banner */}
           {errorMsg && (
             <div className="px-4 py-3 bg-[#C93B2B] text-[#FFFDF9] border-b-2 border-[var(--border-ink)] flex items-center gap-2 text-xs font-bold">
               <AlertCircle size={16} className="shrink-0" />
@@ -308,7 +300,6 @@ export default function BottleLineup({ wines }: { wines: WineItem[] }) {
             </div>
           )}
 
-          {/* Scrollable Excel Grid */}
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left min-w-[1050px]">
               <thead>
@@ -364,15 +355,12 @@ export default function BottleLineup({ wines }: { wines: WineItem[] }) {
                         isDirty ? 'bg-[#D4E44A]/20' : 'hover:bg-black/5'
                       }`}
                     >
-                      {/* ID */}
                       <td
                         style={{ fontFamily: 'var(--font-mono)' }}
                         className="py-1.5 px-2 border-r border-[var(--border-ink)] text-center font-bold opacity-60"
                       >
                         #{orig.id}
                       </td>
-
-                      {/* Producer / Winery */}
                       <td className="p-0 border-r border-[var(--border-ink)]">
                         <input
                           type="text"
@@ -384,8 +372,6 @@ export default function BottleLineup({ wines }: { wines: WineItem[] }) {
                           className="w-full px-2.5 py-2 bg-transparent font-bold focus:outline-none focus:bg-[#D4E44A]/30"
                         />
                       </td>
-
-                      {/* Cuvée / Name (Optional) */}
                       <td className="p-0 border-r border-[var(--border-ink)]">
                         <input
                           type="text"
@@ -398,8 +384,6 @@ export default function BottleLineup({ wines }: { wines: WineItem[] }) {
                           className="w-full px-2.5 py-2 bg-transparent font-medium focus:outline-none focus:bg-[#D4E44A]/30"
                         />
                       </td>
-
-                      {/* Official GI (Datalist Autocomplete + Validation Highlight) */}
                       <td className="p-0 border-r border-[var(--border-ink)]">
                         <input
                           type="text"
@@ -416,8 +400,6 @@ export default function BottleLineup({ wines }: { wines: WineItem[] }) {
                           }`}
                         />
                       </td>
-
-                      {/* Grape Variety */}
                       <td className="p-0 border-r border-[var(--border-ink)]">
                         <input
                           type="text"
@@ -432,128 +414,3 @@ export default function BottleLineup({ wines }: { wines: WineItem[] }) {
                           onKeyDown={handleKeyDownInCell}
                           className="w-full px-2.5 py-2 bg-transparent font-medium focus:outline-none focus:bg-[#D4E44A]/30"
                         />
-                      </td>
-
-                      {/* Style Category */}
-                      <td className="p-0 border-r border-[var(--border-ink)]">
-                        <input
-                          type="text"
-                          value={row.styleCategory}
-                          onChange={(e) =>
-                            handleCellChange(
-                              orig.id,
-                              'styleCategory',
-                              e.target.value
-                            )
-                          }
-                          onKeyDown={handleKeyDownInCell}
-                          className="w-full px-2.5 py-2 bg-transparent font-medium focus:outline-none focus:bg-[#D4E44A]/30"
-                        />
-                      </td>
-
-                      {/* Vintage */}
-                      <td className="p-0 border-r border-[var(--border-ink)]">
-                        <input
-                          type="number"
-                          value={row.vintage || ''}
-                          placeholder="NV"
-                          onChange={(e) =>
-                            handleCellChange(
-                              orig.id,
-                              'vintage',
-                              e.target.value ? Number(e.target.value) : null
-                            )
-                          }
-                          onKeyDown={handleKeyDownInCell}
-                          style={{ fontFamily: 'var(--font-mono)' }}
-                          className="w-full px-2 py-2 bg-transparent text-center font-bold focus:outline-none focus:bg-[#D4E44A]/30"
-                        />
-                      </td>
-
-                      {/* Color */}
-                      <td className="p-0 border-r border-[var(--border-ink)]">
-                        <select
-                          value={row.color}
-                          onChange={(e) =>
-                            handleCellChange(orig.id, 'color', e.target.value)
-                          }
-                          className="w-full px-2 py-2 bg-transparent font-bold focus:outline-none focus:bg-[#D4E44A]/30 cursor-pointer"
-                        >
-                          {WINE_COLORS.map((c) => (
-                            <option
-                              key={c}
-                              value={c}
-                              className="bg-[#1C241B] text-[#F6F1E6]"
-                            >
-                              {c}
-                            </option>
-                          ))}
-                        </select>
-                      </td>
-
-                      {/* Quantity */}
-                      <td className="p-0 border-r border-[var(--border-ink)]">
-                        <input
-                          type="number"
-                          min={0}
-                          value={row.quantity}
-                          onChange={(e) =>
-                            handleCellChange(
-                              orig.id,
-                              'quantity',
-                              Number(e.target.value)
-                            )
-                          }
-                          onKeyDown={handleKeyDownInCell}
-                          style={{ fontFamily: 'var(--font-mono)' }}
-                          className="w-full px-2 py-2 bg-transparent text-center font-bold focus:outline-none focus:bg-[#D4E44A]/30"
-                        />
-                      </td>
-
-                      {/* Slot / Location */}
-                      <td className="p-0 border-r border-[var(--border-ink)]">
-                        <input
-                          type="text"
-                          value={row.location || ''}
-                          placeholder="Unassigned"
-                          onChange={(e) =>
-                            handleCellChange(orig.id, 'location', e.target.value)
-                          }
-                          onKeyDown={handleKeyDownInCell}
-                          style={{ fontFamily: 'var(--font-mono)' }}
-                          className="w-full px-2.5 py-2 bg-transparent font-bold uppercase focus:outline-none focus:bg-[#D4E44A]/30"
-                        />
-                      </td>
-
-                      {/* Two-Step Delete Action */}
-                      <td className="py-1 px-2 text-center">
-                        {confirmDeleteId === orig.id ? (
-                          <button
-                            type="button"
-                            onClick={() => deleteBottle(orig.id)}
-                            className="px-2 py-1 rounded bg-[#C93B2B] text-[#FFFDF9] text-[10px] font-bold uppercase cursor-pointer"
-                          >
-                            Confirm?
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => setConfirmDeleteId(orig.id)}
-                            className="p-1.5 opacity-60 hover:opacity-100 hover:text-[#C93B2B] cursor-pointer"
-                            title="Delete row"
-                          >
-                            <Trash2 size={14} />
-                          </button>
-                        )}
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
-    </section>
-  )
-}
