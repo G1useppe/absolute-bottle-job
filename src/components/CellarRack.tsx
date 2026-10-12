@@ -23,7 +23,8 @@ import {
 type WineItem = {
   id: number
   winery: string
-  name: string
+  name: string | null
+  gi: string
   grapeVariety: string
   styleCategory: string
   vintage: number | null
@@ -348,7 +349,7 @@ export default function CellarRack({
             {selectedWine ? (
               <>
                 <div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <span
                       style={{ fontFamily: 'var(--font-mono)' }}
                       className="px-2.5 py-0.5 rounded-md bg-[#1C241B] text-[#D4E44A] text-xs font-bold"
@@ -359,14 +360,16 @@ export default function CellarRack({
                       style={{ fontFamily: 'var(--font-mono)' }}
                       className="text-xs uppercase font-bold opacity-75"
                     >
-                      {selectedWine.winery} • {selectedWine.vintage || 'NV'}
+                      {selectedWine.gi} • {selectedWine.vintage || 'NV'}
                     </span>
                   </div>
                   <h3
                     style={{ fontFamily: 'var(--font-display)' }}
                     className="text-xl font-black mt-1"
                   >
-                    {selectedWine.name}{' '}
+                    {selectedWine.name
+                      ? `${selectedWine.winery} ${selectedWine.name}`
+                      : selectedWine.winery}{' '}
                     <span
                       style={{ fontFamily: 'var(--font-sans)' }}
                       className="text-sm font-semibold opacity-75"
@@ -427,7 +430,7 @@ export default function CellarRack({
                       onClick={() => moveBottle(w.id, selectedSlot)}
                       className="retro-btn flex items-center gap-1.5 px-3 py-1.5 rounded-xl theme-card text-xs font-bold cursor-pointer"
                     >
-                      Slot {w.winery} {w.name}
+                      Slot {w.name ? `${w.winery} ${w.name}` : w.winery}
                       <ArrowRight size={12} />
                     </button>
                   ))}
