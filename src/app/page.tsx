@@ -1,4 +1,5 @@
 import { db } from '@/lib/db'
+import { WINE_GI_GROUPS } from '@/lib/gis'
 import { addQuickBottle } from './actions'
 import WineCard from '@/components/WineCard'
 import CellarRack from '@/components/CellarRack'
@@ -44,7 +45,6 @@ export default async function CellarDashboard() {
 
   return (
     <main className="min-h-screen p-5 md:p-10 max-w-6xl mx-auto">
-      {/* Disco Slice / RentPay Header with Mascot & Cream/Olive Switcher */}
       <DiscoHeader
         totalBottles={totalBottles}
         totalCapacity={totalCapacity}
@@ -56,7 +56,7 @@ export default async function CellarDashboard() {
         action={addQuickBottle}
         className="mb-10 theme-card p-5 rounded-3xl"
       >
-        <div className="flex items-center justify-between mb-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
           <span
             style={{ fontFamily: 'var(--font-display)' }}
             className="text-lg font-black"
@@ -67,52 +67,75 @@ export default async function CellarDashboard() {
             style={{ fontFamily: 'var(--font-mono)' }}
             className="text-[11px] font-bold uppercase opacity-65"
           >
-            New Bottle Entry
+            Leave Cuvée blank for Old World estates (e.g. Château Meyney)
           </span>
         </div>
 
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
           <input
             name="winery"
-            placeholder="Winery (e.g. Tyrrell's)"
+            placeholder="Producer / Estate (e.g. Château Meyney)"
             required
             className="theme-input p-2.5 rounded-xl text-sm font-semibold"
           />
           <input
             name="name"
-            placeholder="Cuvée / Name"
-            required
+            placeholder="Cuvée / Name (Optional — e.g. Vat 1)"
             className="theme-input p-2.5 rounded-xl text-sm font-semibold"
           />
+          <select
+            name="gi"
+            required
+            defaultValue=""
+            className="theme-input p-2.5 rounded-xl text-sm font-bold"
+          >
+            <option value="" disabled>
+              🌍 Select Official GI (Required)...
+            </option>
+            {WINE_GI_GROUPS.map((group) => (
+              <optgroup key={group.regionGroup} label={group.regionGroup}>
+                {group.gis.map((gi) => (
+                  <option key={gi} value={gi}>
+                    {gi}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          </select>
+
           <input
             name="grapeVariety"
-            placeholder="Grape (e.g. Shiraz)"
+            placeholder="Grape / Blend (e.g. Cab Sauv / Merlot)"
             required
-            className="theme-input p-2.5 rounded-xl text-sm font-semibold"
-          />
-          <input
-            name="vintage"
-            type="number"
-            placeholder="Vintage (e.g. 2022)"
-            className="theme-input p-2.5 rounded-xl text-sm font-semibold"
-          />
-          <input
-            name="location"
-            placeholder="Slot (e.g. A1 or BOX1-A1)"
             className="theme-input p-2.5 rounded-xl text-sm font-semibold"
           />
           <input
             name="styleCategory"
-            placeholder="Vibe (e.g. Funky, Savory)"
+            placeholder="Vibe (e.g. Structured, Earthy)"
             className="theme-input p-2.5 rounded-xl text-sm font-semibold"
           />
-          <div className="flex gap-2">
+          <div className="grid grid-cols-2 gap-2">
+            <input
+              name="vintage"
+              type="number"
+              placeholder="Vintage (2022)"
+              className="theme-input p-2.5 rounded-xl text-sm font-semibold"
+            />
+            <input
+              name="location"
+              placeholder="Slot (A1 / BOX1-A1)"
+              className="theme-input p-2.5 rounded-xl text-sm font-semibold"
+            />
+          </div>
+
+          <div className="flex gap-2 sm:col-span-2 md:col-span-2">
             <input
               name="quantity"
               type="number"
               defaultValue={1}
               min={1}
-              className="w-20 theme-input p-2.5 rounded-xl text-sm font-bold text-center"
+              className="w-24 theme-input p-2.5 rounded-xl text-sm font-bold text-center"
+              title="Quantity"
             />
             <select
               name="color"
@@ -125,6 +148,7 @@ export default async function CellarDashboard() {
               <option value="Sparkling">✨ Fizz</option>
             </select>
           </div>
+
           <button
             type="submit"
             className="retro-btn bg-[#E04F33] text-[#FFFDF9] font-bold rounded-xl text-sm cursor-pointer py-2.5"
