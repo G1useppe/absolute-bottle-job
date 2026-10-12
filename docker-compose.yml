@@ -1,0 +1,11 @@
+services:
+  bottle-job:
+    build: .
+    container_name: absolute-bottle-job
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./prisma:/app/prisma
+    environment:
+      - NODE_ENV=production
+    restart: unless-stopped
