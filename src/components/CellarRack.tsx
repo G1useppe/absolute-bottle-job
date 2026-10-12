@@ -54,6 +54,14 @@ const capsuleColors: Record<string, string> = {
 
 const getRowLabel = (index: number) => String.fromCharCode(65 + index)
 
+function parseSlots(location: string | null): string[] {
+  if (!location) return []
+  return location
+    .split(',')
+    .map((s) => s.trim().toUpperCase().replace(/^RACK\s+/i, ''))
+    .filter((s) => s.length > 0 && s !== 'UNASSIGNED' && s !== 'FINISHED')
+}
+
 export default function CellarRack({
   wines,
   units,
@@ -66,35 +74,48 @@ export default function CellarRack({
 
   const activeWines = wines.filter((w) => w.quantity > 0)
 
-  const slotMap = new Map<string, WineItem>()
-  activeWines.forEach((wine) => {
-    if (wine.location) {
-      const normalized = wine.location.trim().toUpperCase().replace(/^RACK\s+/i, '')
-      slotMap.set(normalized, wine)
-    }
-  })
-
   const allValidCoords = new Set<string>()
   units.forEach((unit) => {
     for (let r = 0; r < unit.rows; r++) {
       const rowLetter = getRowLabel(r)
       for (let c = 1; c <= unit.cols; c++) {
         const coord =
-          unit.prefix === 'MAIN' ? `${rowLetter}${c}` : `${unit.prefix}-${rowLetter}${c}`
+          unit.prefix === 'MAIN'
+            ? `${rowLetter}${c}`
+            : `${unit.prefix}-${rowLetter}${c}`
         allValidCoords.add(coord)
       }
     }
   })
 
-  const selectedWine = selectedSlot ? slotMap.get(selectedSlot) : null
-
-  const unassignedWines = activeWines.filter((w) => {
-    const loc = (w.location || '').trim().toUpperCase().replace(/^RACK\s+/i, '')
-    return !allValidCoords.has(loc)
+  // Map every individual coordinate in a wine's comma-separated slot list to that wine
+  const slotMap = new Map<string, WineItem>()
+  activeWines.forEach((wine) => {
+    const slots = parseSlots(wine.location)
+    slots.forEach((coord) => {
+      slotMap.set(coord, wine)
+    })
   })
 
+  const selectedWine = selectedSlot ? slotMap.get(selectedSlot) : null
+
+  // Wines that still have at least 1 bottle not sitting in a valid grid slot
+  const unassignedWines = activeWines
+    .map((w) => {
+      const validSlottedCount = parseSlots(w.location).filter((loc) =>
+        allValidCoords.has(loc)
+      ).length
+      return {
+        ...w,
+        unslottedCount: Math.max(0, w.quantity - validSlottedCount),
+      }
+    })
+    .filter((w) => w.unslottedCount > 0)
+
   const prefillQuickAdd = (slot: string) => {
-    const input = document.querySelector<HTMLInputElement>('input[name="location"]')
+    const input = document.querySelector<HTMLInputElement>(
+      'input[name="location"]'
+    )
     if (input) {
       input.value = slot
       input.focus()
@@ -241,6 +262,11 @@ export default function CellarRack({
                               : `${unit.prefix}-${shortCoord}`
                           const bottle = slotMap.get(fullCoord)
                           const isSelected = selectedSlot === fullCoord
+                          const isSiblingSlot =
+                            selectedWine &&
+                            bottle &&
+                            selectedWine.id === bottle.id &&
+                            !isSelected
                           const capsuleClass = bottle
                             ? capsuleColors[bottle.color] || capsuleColors.Red
                             : ''
@@ -260,6 +286,8 @@ export default function CellarRack({
                               } ${
                                 isSelected
                                   ? 'ring-3 ring-[#E04F33] ring-offset-2 ring-offset-[var(--bg-recessed)] scale-105 opacity-100'
+                                  : isSiblingSlot
+                                  ? 'ring-2 ring-[#D4E44A] ring-offset-1 ring-offset-[var(--bg-recessed)]'
                                   : ''
                               }`}
                             >
@@ -305,7 +333,7 @@ export default function CellarRack({
             The Rack & Box Matrix
           </h2>
           <p className="text-xs opacity-75 font-medium mt-0.5">
-            Tap any wax seal to inspect a bottle, or tap an empty slot to stash one
+            Tap any wax seal to inspect a bottle (matching case bottles highlight in lime), or tap an empty slot to stash
           </p>
         </div>
 
@@ -364,6 +392,14 @@ export default function CellarRack({
                     >
                       {selectedWine.gi} • {selectedWine.vintage || 'NV'}
                     </span>
+                    {selectedWine.quantity > 1 && (
+                      <span
+                        style={{ fontFamily: 'var(--font-mono)' }}
+                        className="text-[11px] font-bold px-2 py-0.5 rounded bg-[#D4E44A]/30 border border-[var(--border-ink)]"
+                      >
+                        Slots: {selectedWine.location}
+                      </span>
+                    )}
                   </div>
                   <h3
                     style={{ fontFamily: 'var(--font-display)' }}
@@ -384,10 +420,12 @@ export default function CellarRack({
                 <div className="flex flex-wrap items-center gap-2 self-end md:self-center">
                   <button
                     type="button"
-                    onClick={() => moveBottle(selectedWine.id, 'Unassigned')}
+                    onClick={() =>
+                      moveBottle(selectedWine.id, 'Unassigned', selectedSlot)
+                    }
                     className="retro-btn px-3 py-1.5 rounded-xl theme-card text-xs font-bold cursor-pointer"
                   >
-                    Unassign Slot
+                    Vacate {selectedSlot}
                   </button>
                   <button
                     type="button"
@@ -399,11 +437,11 @@ export default function CellarRack({
                   </button>
                   <button
                     type="button"
-                    onClick={() => popCork(selectedWine.id)}
+                    onClick={() => popCork(selectedWine.id, selectedSlot)}
                     className="retro-btn flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#E04F33] text-[#FFFDF9] text-xs font-bold cursor-pointer"
                   >
                     <WineIcon size={14} />
-                    Pop ({selectedWine.quantity} left)
+                    Pop {selectedSlot} ({selectedWine.quantity} total)
                   </button>
                   <button
                     type="button"
@@ -424,11 +462,11 @@ export default function CellarRack({
                     SLOT {selectedSlot} — OPEN CUBBY
                   </span>
                   <p className="text-xs font-medium opacity-80 mt-1.5">
-                    Drop an unassigned bottle straight into{' '}
+                    Drop an unslotted bottle into{' '}
                     <span style={{ fontFamily: 'var(--font-mono)' }} className="font-bold">
                       {selectedSlot}
                     </span>{' '}
-                    or stash a fresh arrival:
+                    or stash a new batch starting at this slot:
                   </p>
                 </div>
 
@@ -440,7 +478,8 @@ export default function CellarRack({
                       onClick={() => moveBottle(w.id, selectedSlot)}
                       className="retro-btn flex items-center gap-1.5 px-3 py-1.5 rounded-xl theme-card text-xs font-bold cursor-pointer"
                     >
-                      Slot {w.name ? `${w.winery} ${w.name}` : w.winery}
+                      Slot {w.name ? `${w.winery} ${w.name}` : w.winery} (
+                      {w.unslottedCount} unslotted)
                       <ArrowRight size={12} />
                     </button>
                   ))}
@@ -451,7 +490,7 @@ export default function CellarRack({
                     className="retro-btn flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#C8D63E] text-[#1C241B] text-xs font-bold cursor-pointer"
                   >
                     <PlusCircle size={14} />
-                    Stash New in {selectedSlot}
+                    Stash Starting at {selectedSlot}
                   </button>
                 </div>
               </>
