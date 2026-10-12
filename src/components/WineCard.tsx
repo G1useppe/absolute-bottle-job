@@ -57,13 +57,24 @@ export default function WineCard({ wine }: { wine: WineProps }) {
     : `${wine.gi} • ${wine.vintage || 'NV'}`
   const headlineText = hasCuvee ? wine.name : wine.winery
 
+  const slots = (wine.location || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter((s) => s.length > 0)
+
+  const formattedLocation =
+    slots.length === 0
+      ? 'UNASSIGNED'
+      : slots.length <= 3
+      ? slots.join(', ')
+      : `${slots.slice(0, 3).join(', ')} +${slots.length - 3} more`
+
   return (
     <motion.div
       layout
       whileHover={{ y: -3 }}
       className="theme-card rounded-2xl overflow-hidden flex flex-col justify-between"
     >
-      {/* Top Vintage & Color Ribbon */}
       <div className={`h-2.5 w-full ${theme.accentBar} border-b-2 border-[var(--border-ink)]`} />
 
       <div className="p-5 flex-1 flex flex-col justify-between">
@@ -112,19 +123,19 @@ export default function WineCard({ wine }: { wine: WineProps }) {
           </div>
         </div>
 
-        {/* Perforated Ticket Divider */}
         <div className="my-4 border-t-2 border-dashed border-[var(--border-ink)] opacity-25" />
 
         <div className="flex items-center justify-between gap-2">
           <span
             style={{ fontFamily: 'var(--font-mono)' }}
-            className="flex items-center gap-1 text-xs font-bold"
+            title={wine.location || 'Unassigned'}
+            className="flex items-center gap-1 text-xs font-bold truncate"
           >
-            <MapPin size={14} className="text-[#E04F33]" />
-            {wine.location || 'UNASSIGNED'}
+            <MapPin size={14} className="text-[#E04F33] shrink-0" />
+            <span className="truncate">{formattedLocation}</span>
           </span>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
               onClick={() => unpopCork(wine.id)}
