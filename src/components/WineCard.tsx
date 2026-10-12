@@ -1,13 +1,14 @@
 'use client'
 
 import { motion } from 'framer-motion'
-import { Wine as WineIcon, MapPin } from 'lucide-react'
+import { Wine as WineIcon, MapPin, Globe2 } from 'lucide-react'
 import { popCork } from '@/app/actions'
 
 type WineProps = {
   id: number
   winery: string
-  name: string
+  name: string | null
+  gi: string
   grapeVariety: string
   styleCategory: string
   vintage: number | null
@@ -49,6 +50,13 @@ const badgeStyles: Record<
 
 export default function WineCard({ wine }: { wine: WineProps }) {
   const theme = badgeStyles[wine.color] || badgeStyles.Red
+  const hasCuvee = Boolean(wine.name && wine.name.trim().length > 0)
+
+  // Old World fallback: if no cuvée, promote Winery to main headline and show GI in the eyebrow
+  const eyebrowText = hasCuvee
+    ? `${wine.winery} • ${wine.vintage || 'NV'}`
+    : `${wine.gi} • ${wine.vintage || 'NV'}`
+  const headlineText = hasCuvee ? wine.name : wine.winery
 
   return (
     <motion.div
@@ -79,19 +87,22 @@ export default function WineCard({ wine }: { wine: WineProps }) {
           <div className="mt-3">
             <p
               style={{ fontFamily: 'var(--font-mono)' }}
-              className="text-xs uppercase tracking-wider opacity-70 font-bold"
+              className="text-xs uppercase tracking-wider opacity-75 font-bold"
             >
-              {wine.winery} • {wine.vintage || 'NV'}
+              {eyebrowText}
             </p>
             <h3
               style={{ fontFamily: 'var(--font-display)' }}
               className="text-2xl font-black mt-0.5 leading-tight"
             >
-              {wine.name}
+              {headlineText}
             </h3>
           </div>
 
-          <div className="mt-2 flex flex-wrap gap-1.5">
+          <div className="mt-3 flex flex-wrap gap-1.5">
+            <span className="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-0.5 rounded-md bg-[#D4E44A]/30 border border-[var(--border-ink)]">
+              <Globe2 size={12} /> {wine.gi}
+            </span>
             <span className="text-xs font-semibold px-2.5 py-0.5 rounded-md theme-recessed">
               🍇 {wine.grapeVariety}
             </span>
