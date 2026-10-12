@@ -16,52 +16,113 @@ type WineProps = {
   color: string
 }
 
-const colorStyles: Record<string, string> = {
-  Red: 'border-rose-500/40 bg-rose-950/20 text-rose-200',
-  White: 'border-amber-400/40 bg-amber-950/20 text-amber-200',
-  Rosé: 'border-pink-400/40 bg-pink-950/20 text-pink-200',
-  Orange: 'border-orange-500/40 bg-orange-950/20 text-orange-200',
-  Sparkling: 'border-emerald-400/40 bg-emerald-950/20 text-emerald-200',
+const badgeStyles: Record<
+  string,
+  { pill: string; accentBar: string; label: string }
+> = {
+  Red: {
+    pill: 'bg-[#C93B2B] text-[#FFFDF9]',
+    accentBar: 'bg-[#C93B2B]',
+    label: '🍒 Red Pour',
+  },
+  White: {
+    pill: 'bg-[#E9B842] text-[#1C241B]',
+    accentBar: 'bg-[#E9B842]',
+    label: '🍋 Crisp White',
+  },
+  Rosé: {
+    pill: 'bg-[#F0788C] text-[#1C241B]',
+    accentBar: 'bg-[#F0788C]',
+    label: '🌸 Chill Rosé',
+  },
+  Orange: {
+    pill: 'bg-[#E87A2E] text-[#1C241B]',
+    accentBar: 'bg-[#E87A2E]',
+    label: '🍊 Skin Contact',
+  },
+  Sparkling: {
+    pill: 'bg-[#C8D63E] text-[#1C241B]',
+    accentBar: 'bg-[#C8D63E]',
+    label: '✨ Fizz / Bubbles',
+  },
 }
 
 export default function WineCard({ wine }: { wine: WineProps }) {
-  const cardStyle = colorStyles[wine.color] || colorStyles.Red
+  const theme = badgeStyles[wine.color] || badgeStyles.Red
 
   return (
     <motion.div
       layout
-      whileHover={{ y: -4, scale: 1.01 }}
-      className={`relative rounded-2xl border p-5 backdrop-blur-md transition-colors ${cardStyle}`}
+      whileHover={{ y: -3 }}
+      className="theme-card rounded-2xl overflow-hidden flex flex-col justify-between"
     >
-      <div className="flex justify-between items-start gap-2">
+      {/* Top Vintage & Color Ribbon */}
+      <div className={`h-2.5 w-full ${theme.accentBar} border-b-2 border-[var(--border-ink)]`} />
+
+      <div className="p-5 flex-1 flex flex-col justify-between">
         <div>
-          <span className="text-xs uppercase tracking-wider opacity-75">
-            {wine.winery} • {wine.vintage || 'NV'}
-          </span>
-          <h3 className="text-xl font-bold text-white mt-1">{wine.name}</h3>
-          <p className="text-sm opacity-85">
-            {wine.grapeVariety} <span className="opacity-60">({wine.styleCategory})</span>
-          </p>
+          <div className="flex justify-between items-start gap-2">
+            <span
+              className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full border-2 border-[#1C241B] ${theme.pill}`}
+            >
+              {theme.label}
+            </span>
+
+            <span
+              style={{ fontFamily: 'var(--font-mono)' }}
+              className="px-2.5 py-0.5 rounded-lg bg-[#1C241B] text-[#F6F1E6] text-xs font-bold border border-[#1C241B]"
+            >
+              {wine.quantity}x
+            </span>
+          </div>
+
+          <div className="mt-3">
+            <p
+              style={{ fontFamily: 'var(--font-mono)' }}
+              className="text-xs uppercase tracking-wider opacity-70 font-bold"
+            >
+              {wine.winery} • {wine.vintage || 'NV'}
+            </p>
+            <h3
+              style={{ fontFamily: 'var(--font-display)' }}
+              className="text-2xl font-black mt-0.5 leading-tight"
+            >
+              {wine.name}
+            </h3>
+          </div>
+
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            <span className="text-xs font-semibold px-2.5 py-0.5 rounded-md theme-recessed">
+              🍇 {wine.grapeVariety}
+            </span>
+            <span className="text-xs font-medium px-2.5 py-0.5 rounded-md theme-recessed opacity-85">
+              ✨ {wine.styleCategory}
+            </span>
+          </div>
         </div>
-        <span className="px-3 py-1 rounded-full bg-black/40 text-sm font-mono font-bold text-white">
-          {wine.quantity}x
-        </span>
-      </div>
 
-      <div className="mt-6 flex items-center justify-between">
-        <span className="flex items-center gap-1 text-xs opacity-75">
-          <MapPin size={14} /> {wine.location || 'Unassigned'}
-        </span>
+        {/* Perforated Ticket Divider */}
+        <div className="my-4 border-t-2 border-dashed border-[var(--border-ink)] opacity-25" />
 
-        <motion.button
-          whileTap={{ scale: 0.92 }}
-          disabled={wine.quantity <= 0}
-          onClick={() => popCork(wine.id)}
-          className="flex items-center gap-1.5 rounded-xl bg-white/10 hover:bg-white/20 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-30 cursor-pointer"
-        >
-          <WineIcon size={14} />
-          Pop a Cork
-        </motion.button>
+        <div className="flex items-center justify-between gap-2">
+          <span
+            style={{ fontFamily: 'var(--font-mono)' }}
+            className="flex items-center gap-1 text-xs font-bold"
+          >
+            <MapPin size={14} className="text-[#E04F33]" />
+            {wine.location || 'UNASSIGNED'}
+          </span>
+
+          <button
+            type="button"
+            disabled={wine.quantity <= 0}
+            onClick={() => popCork(wine.id)}
+            className="retro-btn flex items-center gap-1.5 rounded-xl bg-[#E04F33] text-[#FFFDF9] px-3.5 py-1.5 text-xs font-bold disabled:opacity-35 cursor-pointer"
+          >
+            <WineIcon size={14} />
+            Pop a Cork
+          </button>
+        </div>
       </div>
     </motion.div>
   )
