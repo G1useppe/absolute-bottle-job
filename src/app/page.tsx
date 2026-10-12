@@ -40,6 +40,8 @@ export default async function CellarDashboard() {
     orderBy: { dateAdded: 'desc' },
   })
 
+  const poppedCount = await db.popLog.count()
+
   const totalBottles = wines.reduce((sum, w) => sum + w.quantity, 0)
   const totalCapacity = units.reduce((sum, u) => sum + u.rows * u.cols, 0)
 
@@ -49,6 +51,7 @@ export default async function CellarDashboard() {
         totalBottles={totalBottles}
         totalCapacity={totalCapacity}
         unitCount={units.length}
+        poppedCount={poppedCount}
       />
 
       {/* Quick-Stash Ticket Form */}
@@ -84,7 +87,6 @@ export default async function CellarDashboard() {
             className="theme-input p-2.5 rounded-xl text-sm font-semibold"
           />
 
-          {/* Enforced Searchable GI Combobox */}
           <GiSearchSelect />
 
           <input
@@ -142,10 +144,8 @@ export default async function CellarDashboard() {
         </div>
       </form>
 
-      {/* Interactive 5x8 Rack + Dynamic 4x3 Boxes */}
       <CellarRack wines={wines} units={units} />
 
-      {/* Bottle Lineup with Cards & Excel Spreadsheet Toggle */}
       <BottleLineup wines={wines} />
     </main>
   )
