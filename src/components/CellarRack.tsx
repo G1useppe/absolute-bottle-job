@@ -11,9 +11,11 @@ import {
   Settings2,
   Trash2,
   Check,
+  RotateCcw,
 } from 'lucide-react'
 import {
   popCork,
+  unpopCork,
   moveBottle,
   addStandardBox,
   updateStorageUnit,
@@ -389,11 +391,19 @@ export default function CellarRack({
                   </button>
                   <button
                     type="button"
+                    onClick={() => unpopCork(selectedWine.id)}
+                    className="retro-btn flex items-center gap-1 px-3 py-1.5 rounded-xl theme-card text-xs font-bold cursor-pointer"
+                  >
+                    <RotateCcw size={13} />
+                    Unpop (+1)
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => popCork(selectedWine.id)}
                     className="retro-btn flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#E04F33] text-[#FFFDF9] text-xs font-bold cursor-pointer"
                   >
                     <WineIcon size={14} />
-                    Pop a Cork ({selectedWine.quantity} left)
+                    Pop ({selectedWine.quantity} left)
                   </button>
                   <button
                     type="button"
