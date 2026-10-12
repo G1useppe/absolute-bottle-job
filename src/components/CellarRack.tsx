@@ -4,7 +4,6 @@ import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   Wine as WineIcon,
-  Sparkles,
   ArrowRight,
   X,
   PlusCircle,
@@ -43,11 +42,11 @@ type StorageUnitItem = {
 }
 
 const capsuleColors: Record<string, string> = {
-  Red: 'bg-gradient-to-br from-rose-500 to-rose-900 border-rose-400 shadow-rose-950/60',
-  White: 'bg-gradient-to-br from-amber-300 to-amber-700 border-amber-200 shadow-amber-950/60',
-  Rosé: 'bg-gradient-to-br from-pink-400 to-pink-800 border-pink-300 shadow-pink-950/60',
-  Orange: 'bg-gradient-to-br from-orange-400 to-orange-800 border-orange-300 shadow-orange-950/60',
-  Sparkling: 'bg-gradient-to-br from-emerald-400 to-emerald-800 border-emerald-200 shadow-emerald-950/60',
+  Red: 'bg-[#C93B2B] text-[#FFFDF9]',
+  White: 'bg-[#E9B842] text-[#1C241B]',
+  Rosé: 'bg-[#F0788C] text-[#1C241B]',
+  Orange: 'bg-[#E87A2E] text-[#1C241B]',
+  Sparkling: 'bg-[#C8D63E] text-[#1C241B]',
 }
 
 const getRowLabel = (index: number) => String.fromCharCode(65 + index)
@@ -64,7 +63,6 @@ export default function CellarRack({
 
   const activeWines = wines.filter((w) => w.quantity > 0)
 
-  // Map normalized slot coordinates (e.g. "A1" or "BOX1-A1") to bottles
   const slotMap = new Map<string, WineItem>()
   activeWines.forEach((wine) => {
     if (wine.location) {
@@ -73,7 +71,6 @@ export default function CellarRack({
     }
   })
 
-  // Build the set of all valid coordinates across the 5x8 rack and all 4x3 boxes
   const allValidCoords = new Set<string>()
   units.forEach((unit) => {
     for (let r = 0; r < unit.rows; r++) {
@@ -113,31 +110,35 @@ export default function CellarRack({
     return (
       <div
         key={unit.id}
-        className="bg-zinc-950/90 p-5 rounded-2xl border border-zinc-800/80 shadow-inner flex flex-col justify-between"
+        className="theme-recessed p-5 rounded-2xl flex flex-col justify-between"
       >
         <div>
-          {/* Unit Header & Edit Toggle */}
           <div className="flex items-center justify-between gap-2 mb-4">
-            <div>
-              <div className="flex items-center gap-2">
-                <h3 className="font-bold text-white text-base">{unit.name}</h3>
-                <span className="text-[11px] font-mono px-2 py-0.5 rounded-md bg-zinc-900 text-zinc-400 border border-zinc-800">
-                  {unit.rows}×{unit.cols} ({unit.rows * unit.cols} slots)
-                </span>
-              </div>
+            <div className="flex items-center gap-2">
+              <h3
+                style={{ fontFamily: 'var(--font-display)' }}
+                className="font-black text-lg"
+              >
+                {unit.name}
+              </h3>
+              <span
+                style={{ fontFamily: 'var(--font-mono)' }}
+                className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#1C241B] text-[#F6F1E6]"
+              >
+                {unit.rows}×{unit.cols}
+              </span>
             </div>
 
             <button
               type="button"
               onClick={() => setEditingUnitId(isEditing ? null : unit.id)}
-              className="flex items-center gap-1 text-xs text-zinc-400 hover:text-white px-2.5 py-1 rounded-lg bg-zinc-900 border border-zinc-800 cursor-pointer"
+              className="retro-btn flex items-center gap-1 text-xs font-bold px-2.5 py-1 rounded-lg theme-card cursor-pointer"
             >
               <Settings2 size={13} />
-              {isEditing ? 'Close' : 'Dimensions'}
+              {isEditing ? 'Close' : 'Resize'}
             </button>
           </div>
 
-          {/* Inline Dimension & Name Editor */}
           <AnimatePresence>
             {isEditing && (
               <motion.form
@@ -148,21 +149,21 @@ export default function CellarRack({
                   await updateStorageUnit(formData)
                   setEditingUnitId(null)
                 }}
-                className="mb-4 p-3 rounded-xl bg-zinc-900/90 border border-zinc-700/80 flex flex-wrap items-end gap-3 overflow-hidden"
+                className="mb-4 p-3 rounded-xl theme-card flex flex-wrap items-end gap-3 overflow-hidden"
               >
                 <input type="hidden" name="id" value={unit.id} />
                 <div className="flex-1 min-w-[110px]">
-                  <label className="block text-[10px] font-mono uppercase text-zinc-400 mb-1">
-                    Name
+                  <label className="block text-[10px] font-bold uppercase opacity-75 mb-1">
+                    Unit Name
                   </label>
                   <input
                     name="name"
                     defaultValue={unit.name}
-                    className="w-full bg-zinc-950 px-2.5 py-1.5 rounded-lg border border-zinc-800 text-xs text-white"
+                    className="w-full theme-input px-2.5 py-1.5 rounded-lg text-xs font-bold"
                   />
                 </div>
                 <div className="w-16">
-                  <label className="block text-[10px] font-mono uppercase text-zinc-400 mb-1">
+                  <label className="block text-[10px] font-bold uppercase opacity-75 mb-1">
                     Rows
                   </label>
                   <input
@@ -171,11 +172,11 @@ export default function CellarRack({
                     min={1}
                     max={20}
                     defaultValue={unit.rows}
-                    className="w-full bg-zinc-950 px-2.5 py-1.5 rounded-lg border border-zinc-800 text-xs text-white font-mono"
+                    className="w-full theme-input px-2.5 py-1.5 rounded-lg text-xs font-bold"
                   />
                 </div>
                 <div className="w-16">
-                  <label className="block text-[10px] font-mono uppercase text-zinc-400 mb-1">
+                  <label className="block text-[10px] font-bold uppercase opacity-75 mb-1">
                     Cols
                   </label>
                   <input
@@ -184,12 +185,12 @@ export default function CellarRack({
                     min={1}
                     max={20}
                     defaultValue={unit.cols}
-                    className="w-full bg-zinc-950 px-2.5 py-1.5 rounded-lg border border-zinc-800 text-xs text-white font-mono"
+                    className="w-full theme-input px-2.5 py-1.5 rounded-lg text-xs font-bold"
                   />
                 </div>
                 <button
                   type="submit"
-                  className="flex items-center gap-1 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3 py-1.5 rounded-lg cursor-pointer"
+                  className="retro-btn flex items-center gap-1 bg-[#C8D63E] text-[#1C241B] text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer"
                 >
                   <Check size={13} /> Save
                 </button>
@@ -200,24 +201,27 @@ export default function CellarRack({
                       await deleteStorageUnit(unit.id)
                       setEditingUnitId(null)
                     }}
-                    className="flex items-center gap-1 bg-rose-950/80 hover:bg-rose-900 text-rose-200 border border-rose-800/60 text-xs px-2.5 py-1.5 rounded-lg cursor-pointer"
+                    className="retro-btn flex items-center gap-1 bg-[#C93B2B] text-[#FFFDF9] text-xs font-bold px-2.5 py-1.5 rounded-lg cursor-pointer"
                   >
-                    <Trash2 size={13} /> Delete Box
+                    <Trash2 size={13} /> Delete
                   </button>
                 )}
               </motion.form>
             )}
           </AnimatePresence>
 
-          {/* 2D Slot Matrix */}
+          {/* 2D Bottle Matrix */}
           <div className="overflow-x-auto pb-1">
-            <div className={isCompactBox ? 'min-w-[220px]' : 'min-w-[540px]'}>
+            <div className={isCompactBox ? 'min-w-[210px]' : 'min-w-[520px]'}>
               <div className="space-y-2.5">
                 {rowIndices.map((rIdx) => {
                   const rowLetter = getRowLabel(rIdx)
                   return (
                     <div key={rowLetter} className="flex items-center gap-2.5">
-                      <div className="w-6 text-right font-mono text-xs font-bold text-zinc-500 shrink-0">
+                      <div
+                        style={{ fontFamily: 'var(--font-mono)' }}
+                        className="w-5 text-right text-xs font-bold opacity-60 shrink-0"
+                      >
                         {rowLetter}
                       </div>
                       <div
@@ -242,32 +246,35 @@ export default function CellarRack({
                             <motion.button
                               key={fullCoord}
                               type="button"
-                              whileHover={{ scale: 1.07 }}
+                              whileHover={{ scale: 1.06 }}
                               whileTap={{ scale: 0.94 }}
                               onClick={() => setSelectedSlot(fullCoord)}
-                              className={`relative aspect-square max-w-[68px] w-full mx-auto rounded-full flex flex-col items-center justify-center transition-all cursor-pointer ${
+                              style={{ fontFamily: 'var(--font-mono)' }}
+                              className={`relative aspect-square max-w-[64px] w-full mx-auto rounded-full flex flex-col items-center justify-center transition-all cursor-pointer ${
                                 bottle
-                                  ? `border-2 shadow-lg ${capsuleClass}`
-                                  : 'bg-zinc-900/90 border border-dashed border-zinc-800 hover:border-zinc-600 text-zinc-500'
+                                  ? `border-2 border-[#1C241B] shadow-[2px_2px_0px_0px_#1C241B] ${capsuleClass}`
+                                  : 'theme-input border-dashed opacity-75 hover:opacity-100'
                               } ${
                                 isSelected
-                                  ? 'ring-2 ring-white ring-offset-2 ring-offset-zinc-950 scale-105'
+                                  ? 'ring-3 ring-[#E04F33] ring-offset-2 ring-offset-[var(--bg-recessed)] scale-105 opacity-100'
                                   : ''
                               }`}
                             >
                               {bottle ? (
                                 <>
-                                  <span className="w-3/5 h-3/5 rounded-full border border-white/30 bg-black/25 flex items-center justify-center text-[11px] font-bold text-white shadow-inner">
+                                  <span className="w-3/5 h-3/5 rounded-full border-2 border-[#1C241B]/40 bg-white/20 flex items-center justify-center text-[11px] font-bold">
                                     {shortCoord}
                                   </span>
                                   {bottle.quantity > 1 && (
-                                    <span className="absolute -top-1 -right-1 bg-zinc-950 text-white border border-zinc-700 text-[10px] font-mono font-bold px-1.5 rounded-full">
+                                    <span className="absolute -top-1 -right-1 bg-[#1C241B] text-[#F6F1E6] text-[10px] font-bold px-1.5 rounded-full">
                                       {bottle.quantity}x
                                     </span>
                                   )}
                                 </>
                               ) : (
-                                <span className="text-[11px] font-mono">{shortCoord}</span>
+                                <span className="text-[11px] font-bold opacity-60">
+                                  {shortCoord}
+                                </span>
                               )}
                             </motion.button>
                           )
@@ -285,34 +292,34 @@ export default function CellarRack({
   }
 
   return (
-    <section className="mb-12 rounded-3xl border border-zinc-800 bg-zinc-900/60 p-6 backdrop-blur-md">
+    <section className="mb-12 theme-card rounded-3xl p-6 md:p-8">
       <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
         <div>
-          <h2 className="text-xl font-bold text-white flex items-center gap-2">
-            <Sparkles size={18} className="text-amber-400" />
-            Cellar & Box Matrix
+          <h2
+            style={{ fontFamily: 'var(--font-display)' }}
+            className="text-2xl font-black"
+          >
+            The Rack & Box Matrix
           </h2>
-          <p className="text-xs text-zinc-400 mt-0.5">
-            Click any slot to inspect or assign a bottle, or click Dimensions on any unit to resize
+          <p className="text-xs opacity-75 font-medium mt-0.5">
+            Tap any wax seal to inspect a bottle, or tap an empty slot to stash one
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-4">
-          {/* Color Legend */}
-          <div className="flex flex-wrap items-center gap-3 text-xs text-zinc-300">
-            {Object.keys(capsuleColors).map((color) => (
-              <span key={color} className="flex items-center gap-1.5">
-                <span className={`w-3 h-3 rounded-full border ${capsuleColors[color]}`} />
-                {color}
-              </span>
-            ))}
-          </div>
+        <div className="flex flex-wrap items-center gap-3">
+          {Object.keys(capsuleColors).map((color) => (
+            <span key={color} className="flex items-center gap-1.5 text-xs font-bold">
+              <span
+                className={`w-3.5 h-3.5 rounded-full border-2 border-[#1C241B] ${capsuleColors[color]}`}
+              />
+              {color}
+            </span>
+          ))}
 
-          {/* 1-Click Add 4x3 Box Button */}
           <button
             type="button"
             onClick={() => addStandardBox()}
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-xs font-semibold text-amber-200 transition-colors cursor-pointer"
+            className="retro-btn flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#C8D63E] text-[#1C241B] text-xs font-bold cursor-pointer ml-2"
           >
             <PackagePlus size={15} />
             + Add 4×3 Box
@@ -320,17 +327,15 @@ export default function CellarRack({
         </div>
       </div>
 
-      {/* Main 5x8 Rack */}
       {mainRack && <div className="mb-6">{renderUnitGrid(mainRack, false)}</div>}
 
-      {/* Varying Number of 4x3 Boxes */}
       {boxes.length > 0 && (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {boxes.map((box) => renderUnitGrid(box, true))}
         </div>
       )}
 
-      {/* Interactive Slot Inspector Drawer */}
+      {/* Slot Inspector Bar */}
       <AnimatePresence mode="wait">
         {selectedSlot && (
           <motion.div
@@ -338,22 +343,34 @@ export default function CellarRack({
             initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
-            className="mt-6 rounded-2xl bg-zinc-950 border border-zinc-800 p-4 flex flex-col md:flex-row items-start md:items-center justify-between gap-4"
+            className="mt-6 rounded-2xl theme-recessed p-4 flex flex-col md:flex-row items-start md:items-center justify-between gap-4"
           >
             {selectedWine ? (
               <>
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="px-2 py-0.5 rounded-md bg-zinc-800 font-mono text-xs font-bold text-amber-400">
+                    <span
+                      style={{ fontFamily: 'var(--font-mono)' }}
+                      className="px-2.5 py-0.5 rounded-md bg-[#1C241B] text-[#D4E44A] text-xs font-bold"
+                    >
                       SLOT {selectedSlot}
                     </span>
-                    <span className="text-xs uppercase tracking-wider text-zinc-400">
+                    <span
+                      style={{ fontFamily: 'var(--font-mono)' }}
+                      className="text-xs uppercase font-bold opacity-75"
+                    >
                       {selectedWine.winery} • {selectedWine.vintage || 'NV'}
                     </span>
                   </div>
-                  <h3 className="text-lg font-bold text-white mt-1">
+                  <h3
+                    style={{ fontFamily: 'var(--font-display)' }}
+                    className="text-xl font-black mt-1"
+                  >
                     {selectedWine.name}{' '}
-                    <span className="text-sm font-normal text-zinc-400">
+                    <span
+                      style={{ fontFamily: 'var(--font-sans)' }}
+                      className="text-sm font-semibold opacity-75"
+                    >
                       — {selectedWine.grapeVariety} ({selectedWine.styleCategory})
                     </span>
                   </h3>
@@ -363,14 +380,14 @@ export default function CellarRack({
                   <button
                     type="button"
                     onClick={() => moveBottle(selectedWine.id, 'Unassigned')}
-                    className="px-3 py-1.5 rounded-xl border border-zinc-700 hover:bg-zinc-800 text-xs text-zinc-300 cursor-pointer"
+                    className="retro-btn px-3 py-1.5 rounded-xl theme-card text-xs font-bold cursor-pointer"
                   >
-                    Remove from Slot
+                    Unassign Slot
                   </button>
                   <button
                     type="button"
                     onClick={() => popCork(selectedWine.id)}
-                    className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-semibold text-white cursor-pointer"
+                    className="retro-btn flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#E04F33] text-[#FFFDF9] text-xs font-bold cursor-pointer"
                   >
                     <WineIcon size={14} />
                     Pop a Cork ({selectedWine.quantity} left)
@@ -378,7 +395,7 @@ export default function CellarRack({
                   <button
                     type="button"
                     onClick={() => setSelectedSlot(null)}
-                    className="p-1.5 text-zinc-500 hover:text-zinc-300 cursor-pointer"
+                    className="p-1.5 opacity-60 hover:opacity-100 cursor-pointer"
                   >
                     <X size={16} />
                   </button>
@@ -387,14 +404,18 @@ export default function CellarRack({
             ) : (
               <>
                 <div>
-                  <div className="flex items-center gap-2">
-                    <span className="px-2 py-0.5 rounded-md bg-zinc-900 border border-zinc-700 font-mono text-xs font-bold text-zinc-300">
-                      SLOT {selectedSlot} — EMPTY
-                    </span>
-                  </div>
-                  <p className="text-xs text-zinc-400 mt-1">
-                    Assign an unslotted bottle below, or stash a new bottle directly into{' '}
-                    <span className="text-white font-mono">{selectedSlot}</span>.
+                  <span
+                    style={{ fontFamily: 'var(--font-mono)' }}
+                    className="px-2.5 py-0.5 rounded-md bg-[#1C241B] text-[#F6F1E6] text-xs font-bold"
+                  >
+                    SLOT {selectedSlot} — OPEN CUBBY
+                  </span>
+                  <p className="text-xs font-medium opacity-80 mt-1.5">
+                    Drop an unassigned bottle straight into{' '}
+                    <span style={{ fontFamily: 'var(--font-mono)' }} className="font-bold">
+                      {selectedSlot}
+                    </span>{' '}
+                    or stash a fresh arrival:
                   </p>
                 </div>
 
@@ -404,9 +425,9 @@ export default function CellarRack({
                       key={w.id}
                       type="button"
                       onClick={() => moveBottle(w.id, selectedSlot)}
-                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs text-zinc-200 cursor-pointer"
+                      className="retro-btn flex items-center gap-1.5 px-3 py-1.5 rounded-xl theme-card text-xs font-bold cursor-pointer"
                     >
-                      Place {w.winery} {w.name}
+                      Slot {w.winery} {w.name}
                       <ArrowRight size={12} />
                     </button>
                   ))}
@@ -414,7 +435,7 @@ export default function CellarRack({
                   <button
                     type="button"
                     onClick={() => prefillQuickAdd(selectedSlot)}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-xs font-semibold text-amber-200 cursor-pointer"
+                    className="retro-btn flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#C8D63E] text-[#1C241B] text-xs font-bold cursor-pointer"
                   >
                     <PlusCircle size={14} />
                     Stash New in {selectedSlot}
