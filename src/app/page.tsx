@@ -77,13 +77,13 @@ export default async function CellarDashboard() {
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
           <input
             name="winery"
-            placeholder="Producer / Estate (e.g. Château Meyney)"
+            placeholder="Producer / Château / Estate (e.g. Zironda, Vinden)"
             required
             className="theme-input p-2.5 rounded-xl text-sm font-semibold"
           />
           <input
             name="name"
-            placeholder="Cuvée / Name (Optional — e.g. Vat 1)"
+            placeholder="Vineyard / Cuvée only (Optional — e.g. Vat 1, Bin 389)"
             className="theme-input p-2.5 rounded-xl text-sm font-semibold"
           />
 
@@ -114,7 +114,6 @@ export default async function CellarDashboard() {
             />
           </div>
 
-          {/* Optional Drinking Window Years */}
           <div className="grid grid-cols-2 gap-2">
             <input
               name="drinkFrom"
