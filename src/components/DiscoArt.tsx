@@ -1,18 +1,24 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Sun, Moon } from 'lucide-react'
+import Link from 'next/link'
+import { usePathname } from 'next/navigation'
+import { Sun, Moon, Archive, LayoutGrid } from 'lucide-react'
 
 export default function DiscoHeader({
   totalBottles,
   totalCapacity,
   unitCount,
+  poppedCount = 0,
 }: {
   totalBottles: number
   totalCapacity: number
   unitCount: number
+  poppedCount?: number
 }) {
   const [isOliveDark, setIsOliveDark] = useState(false)
+  const pathname = usePathname()
+  const isArchive = pathname === '/archive'
 
   useEffect(() => {
     const saved = localStorage.getItem('abj-theme')
@@ -37,17 +43,19 @@ export default function DiscoHeader({
   return (
     <header className="mb-10">
       <div className="theme-card rounded-3xl p-6 md:p-8 relative overflow-hidden">
-        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6 relative z-10">
+        <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6 relative z-10">
           {/* Left: Minimal Bottle Emblem + Title */}
           <div className="flex items-center gap-5">
-            <div className="w-16 h-16 md:w-20 md:h-20 rounded-2xl bg-[#E04F33] border-2 border-[#1C241B] flex items-center justify-center shrink-0 shadow-[3px_3px_0px_0px_#1C241B]">
+            <Link
+              href="/"
+              className="w-16 h-16 md:w-20 md:h-20 rounded-2xl bg-[#E04F33] border-2 border-[#1C241B] flex items-center justify-center shrink-0 shadow-[3px_3px_0px_0px_#1C241B] hover:translate-y-[-1px] transition-transform"
+            >
               <svg
                 viewBox="0 0 80 80"
                 className="w-11 h-11 md:w-14 md:h-14"
                 fill="none"
                 xmlns="http://www.w3.org/2000/svg"
               >
-                {/* Clean Bordeaux Bottle Silhouette */}
                 <rect
                   x="27"
                   y="28"
@@ -68,7 +76,6 @@ export default function DiscoHeader({
                   stroke="#F6F1E6"
                   strokeWidth="2.5"
                 />
-                {/* Foil Capsule */}
                 <rect
                   x="34"
                   y="8"
@@ -79,7 +86,6 @@ export default function DiscoHeader({
                   stroke="#1C241B"
                   strokeWidth="2"
                 />
-                {/* Minimalist Rectangular Estate Label */}
                 <rect
                   x="31"
                   y="38"
@@ -107,7 +113,7 @@ export default function DiscoHeader({
                   strokeLinecap="round"
                 />
               </svg>
-            </div>
+            </Link>
 
             <div>
               <div className="flex flex-wrap items-center gap-2 mb-1">
@@ -115,7 +121,7 @@ export default function DiscoHeader({
                   style={{ fontFamily: 'var(--font-mono)' }}
                   className="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#D4E44A] text-[#1C241B] border-2 border-[#1C241B]"
                 >
-                  House Cellar Ledger
+                  {isArchive ? 'Popped Corks Archive' : 'House Cellar Ledger'}
                 </span>
                 <span
                   style={{ fontFamily: 'var(--font-mono)' }}
@@ -143,26 +149,60 @@ export default function DiscoHeader({
                 <span style={{ fontFamily: 'var(--font-mono)' }} className="font-bold">
                   {totalCapacity}
                 </span>{' '}
-                slots ({unitCount} {unitCount === 1 ? 'unit' : 'units'})
+                slots ({unitCount} {unitCount === 1 ? 'unit' : 'units'}) •{' '}
+                <span style={{ fontFamily: 'var(--font-mono)' }} className="font-bold">
+                  {poppedCount}
+                </span>{' '}
+                popped
               </p>
             </div>
           </div>
 
-          {/* Right: Cream / Olive Mode Toggle Button */}
-          <div className="flex items-center self-end md:self-center">
+          {/* Right: Page Navigation + Cream / Olive Mode Toggle */}
+          <div className="flex flex-wrap items-center gap-3 self-end lg:self-center">
+            <Link
+              href="/"
+              className={`retro-btn flex items-center gap-2 px-4 py-2.5 rounded-full font-bold text-xs cursor-pointer ${
+                !isArchive
+                  ? 'bg-[#E04F33] text-[#FFFDF9]'
+                  : 'theme-recessed opacity-85 hover:opacity-100'
+              }`}
+            >
+              <LayoutGrid size={15} strokeWidth={2.5} />
+              <span>Active Cellar</span>
+            </Link>
+
+            <Link
+              href="/archive"
+              className={`retro-btn flex items-center gap-2 px-4 py-2.5 rounded-full font-bold text-xs cursor-pointer ${
+                isArchive
+                  ? 'bg-[#E04F33] text-[#FFFDF9]'
+                  : 'theme-recessed opacity-85 hover:opacity-100'
+              }`}
+            >
+              <Archive size={15} strokeWidth={2.5} />
+              <span>Cork Archive</span>
+              <span
+                style={{ fontFamily: 'var(--font-mono)' }}
+                className="px-1.5 py-0.2 rounded-full bg-[#1C241B] text-[#F6F1E6] text-[10px]"
+              >
+                {poppedCount}
+              </span>
+            </Link>
+
             <button
               type="button"
               onClick={toggleTheme}
-              className="retro-btn flex items-center gap-2.5 px-4 py-2.5 rounded-full font-bold text-xs cursor-pointer bg-[#D4E44A] text-[#1C241B]"
+              className="retro-btn flex items-center gap-2 px-4 py-2.5 rounded-full font-bold text-xs cursor-pointer bg-[#D4E44A] text-[#1C241B]"
             >
               {isOliveDark ? (
                 <>
-                  <Sun size={16} strokeWidth={2.5} />
+                  <Sun size={15} strokeWidth={2.5} />
                   <span>Cream Mode</span>
                 </>
               ) : (
                 <>
-                  <Moon size={16} strokeWidth={2.5} />
+                  <Moon size={15} strokeWidth={2.5} />
                   <span>Olive Mode</span>
                 </>
               )}
