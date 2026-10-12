@@ -17,10 +17,24 @@ export type WineUpdatePayload = {
   color: string
 }
 
-export async function addQuickBottle(formData: FormData) {
-  const rawLocation = (formData.get('location') as string) || 'Unassigned'
-  const cleanLocation = rawLocation.trim().toUpperCase().replace(/^RACK\s+/i, '')
+function parseSlotList(location: string | null | undefined): string[] {
+  if (!location) return []
+  return location
+    .split(',')
+    .map((s) => s.trim().toUpperCase().replace(/^RACK\s+/i, ''))
+    .filter((s) => s.length > 0 && s !== 'UNASSIGNED' && s !== 'FINISHED')
+}
 
+function formatSlotList(slots: string[], quantity: number): string {
+  if (quantity <= 0) return 'Finished'
+  if (slots.length === 0) return 'Unassigned'
+  return Array.from(new Set(slots)).join(', ')
+}
+
+const getRowLabel = (index: number) => String.fromCharCode(65 + index)
+
+export async function addQuickBottle(formData: FormData) {
+  const winery = (formData.get('winery') as string).trim()
   const rawName = (formData.get('name') as string)?.trim()
   const cleanName = rawName && rawName.length > 0 ? rawName : null
 
@@ -29,20 +43,127 @@ export async function addQuickBottle(formData: FormData) {
     throw new Error('Please select a valid Geographical Indication (GI) from the list.')
   }
 
-  await db.wine.create({
-    data: {
-      winery: (formData.get('winery') as string).trim(),
-      name: cleanName,
+  const grapeVariety = (formData.get('grapeVariety') as string).trim()
+  const styleCategory =
+    (formData.get('styleCategory') as string)?.trim() || 'Classic'
+  const vintage = Number(formData.get('vintage')) || null
+  const quantity = Math.max(1, Number(formData.get('quantity')) || 1)
+  const color = formData.get('color') as string
+
+  const rawLocation = (formData.get('location') as string) || ''
+  let requestedSlots = parseSlotList(rawLocation)
+
+  // Collect all currently occupied slots across active bottles
+  const activeWines = await db.wine.findMany({
+    where: { quantity: { gt: 0 } },
+  })
+  const occupiedSlots = new Set<string>()
+  activeWines.forEach((w) => {
+    parseSlotList(w.location).forEach((s) => occupiedSlots.add(s))
+  })
+
+  // If user entered 1 starting slot (e.g. "A1" or "BOX1-A1") and quantity > 1,
+  // auto-fan across the next open slots in that storage unit
+  if (requestedSlots.length === 1 && quantity > 1) {
+    const startSlot = requestedSlots[0]
+    const match = startSlot.match(/^(?:([A-Z0-9]+)-)?([A-Z])(\d+)$/)
+
+    if (match) {
+      const unitPrefix = match[1] || 'MAIN'
+      const unit = await db.storageUnit.findUnique({
+        where: { prefix: unitPrefix },
+      })
+
+      if (unit) {
+        const allUnitCoords: string[] = []
+        for (let r = 0; r < unit.rows; r++) {
+          const rowLetter = getRowLabel(r)
+          for (let c = 1; c <= unit.cols; c++) {
+            allUnitCoords.push(
+              unit.prefix === 'MAIN'
+                ? `${rowLetter}${c}`
+                : `${unit.prefix}-${rowLetter}${c}`
+            )
+          }
+        }
+
+        const startIndex = allUnitCoords.indexOf(startSlot)
+        if (startIndex !== -1) {
+          const fannedSlots: string[] = []
+          for (
+            let i = startIndex;
+            i < allUnitCoords.length && fannedSlots.length < quantity;
+            i++
+          ) {
+            const candidate = allUnitCoords[i]
+            if (!occupiedSlots.has(candidate)) {
+              fannedSlots.push(candidate)
+            }
+          }
+          if (fannedSlots.length > 0) {
+            requestedSlots = fannedSlots
+          }
+        }
+      }
+    }
+  } else if (requestedSlots.length > 0) {
+    // Filter out any slots already occupied by another bottle
+    requestedSlots = requestedSlots
+      .filter((s) => !occupiedSlots.has(s))
+      .slice(0, quantity)
+  }
+
+  // Check if an identical wine already exists in the cellar to merge quantities & slots
+  const existingMatches = await db.wine.findMany({
+    where: {
       gi: submittedGi,
-      grapeVariety: (formData.get('grapeVariety') as string).trim(),
-      styleCategory: (formData.get('styleCategory') as string)?.trim() || 'Classic',
-      vintage: Number(formData.get('vintage')) || null,
-      quantity: Number(formData.get('quantity')) || 1,
-      color: formData.get('color') as string,
-      location: cleanLocation || 'Unassigned',
+      vintage,
+      color,
     },
   })
+
+  const existingDuplicate = existingMatches.find(
+    (w) =>
+      w.winery.toLowerCase() === winery.toLowerCase() &&
+      (w.name || '').toLowerCase() === (cleanName || '').toLowerCase()
+  )
+
+  if (existingDuplicate) {
+    const existingSlots =
+      existingDuplicate.quantity > 0
+        ? parseSlotList(existingDuplicate.location)
+        : []
+    const newTotalQty = existingDuplicate.quantity + quantity
+    const mergedSlots = [...existingSlots, ...requestedSlots].slice(
+      0,
+      newTotalQty
+    )
+
+    await db.wine.update({
+      where: { id: existingDuplicate.id },
+      data: {
+        quantity: newTotalQty,
+        location: formatSlotList(mergedSlots, newTotalQty),
+      },
+    })
+  } else {
+    await db.wine.create({
+      data: {
+        winery,
+        name: cleanName,
+        gi: submittedGi,
+        grapeVariety,
+        styleCategory,
+        vintage,
+        quantity,
+        color,
+        location: formatSlotList(requestedSlots, quantity),
+      },
+    })
+  }
+
   revalidatePath('/')
+  revalidatePath('/archive')
 }
 
 export async function saveBulkWineEdits(updates: WineUpdatePayload[]) {
@@ -60,15 +181,8 @@ export async function saveBulkWineEdits(updates: WineUpdatePayload[]) {
 
     const cleanName =
       item.name && item.name.trim().length > 0 ? item.name.trim() : null
-    const rawLoc = (item.location || 'Unassigned').trim()
     const cleanQty = Math.max(0, Number(item.quantity) || 0)
-
-    const cleanLoc =
-      cleanQty === 0
-        ? 'Finished'
-        : rawLoc.toUpperCase() === 'UNASSIGNED' || rawLoc === ''
-        ? 'Unassigned'
-        : rawLoc.toUpperCase().replace(/^RACK\s+/i, '')
+    const parsedSlots = parseSlotList(item.location).slice(0, cleanQty)
 
     await db.wine.update({
       where: { id: item.id },
@@ -80,7 +194,7 @@ export async function saveBulkWineEdits(updates: WineUpdatePayload[]) {
         styleCategory: item.styleCategory.trim() || 'Classic',
         vintage: item.vintage ? Number(item.vintage) : null,
         quantity: cleanQty,
-        location: cleanLoc,
+        location: formatSlotList(parsedSlots, cleanQty),
         color: item.color,
       },
     })
@@ -98,183 +212,16 @@ export async function deleteBottle(id: number) {
   revalidatePath('/archive')
 }
 
-export async function popCork(id: number) {
+export async function popCork(id: number, specificSlot?: string) {
   const wine = await db.wine.findUnique({ where: { id } })
   if (!wine || wine.quantity <= 0) return
 
-  const newQty = wine.quantity - 1
+  const currentSlots = parseSlotList(wine.location)
+  const normalizedTarget = specificSlot
+    ? specificSlot.trim().toUpperCase().replace(/^RACK\s+/i, '')
+    : null
 
-  await db.$transaction([
-    db.popLog.create({
-      data: {
-        wineId: wine.id,
-        previousSlot: wine.location || 'Unassigned',
-      },
-    }),
-    db.wine.update({
-      where: { id },
-      data: {
-        quantity: newQty,
-        location: newQty === 0 ? 'Finished' : wine.location,
-      },
-    }),
-  ])
+  let poppedSlot = 'Unassigned'
+  let remainingSlots = [...currentSlots]
 
-  revalidatePath('/')
-  revalidatePath('/archive')
-}
-
-export async function unpopCork(id: number) {
-  const wine = await db.wine.findUnique({ where: { id } })
-  if (!wine) return
-
-  // Find the most recent cork pop for this wine to recover its previous slot
-  const latestLog = await db.popLog.findFirst({
-    where: { wineId: id },
-    orderBy: { poppedAt: 'desc' },
-  })
-
-  let restoredLocation = wine.location
-
-  if (
-    (!wine.location ||
-      wine.location === 'Finished' ||
-      wine.location === 'Unassigned') &&
-    latestLog?.previousSlot &&
-    latestLog.previousSlot !== 'Finished' &&
-    latestLog.previousSlot !== 'Unassigned'
-  ) {
-    // Make sure another active bottle hasn't claimed that slot in the meantime
-    const slotTaken = await db.wine.findFirst({
-      where: {
-        id: { not: id },
-        location: latestLog.previousSlot,
-        quantity: { gt: 0 },
-      },
-    })
-    restoredLocation = slotTaken ? 'Unassigned' : latestLog.previousSlot
-  } else if (wine.location === 'Finished') {
-    restoredLocation = 'Unassigned'
-  }
-
-  await db.wine.update({
-    where: { id },
-    data: {
-      quantity: { increment: 1 },
-      location: restoredLocation,
-    },
-  })
-
-  if (latestLog) {
-    await db.popLog.delete({ where: { id: latestLog.id } })
-  }
-
-  revalidatePath('/')
-  revalidatePath('/archive')
-}
-
-export async function unpopLogEntry(logId: number) {
-  const log = await db.popLog.findUnique({ where: { id: logId } })
-  if (!log) return
-
-  const wine = await db.wine.findUnique({ where: { id: log.wineId } })
-  if (!wine) return
-
-  let restoredLocation = wine.location
-
-  if (
-    (!wine.location ||
-      wine.location === 'Finished' ||
-      wine.location === 'Unassigned') &&
-    log.previousSlot &&
-    log.previousSlot !== 'Finished' &&
-    log.previousSlot !== 'Unassigned'
-  ) {
-    const slotTaken = await db.wine.findFirst({
-      where: {
-        id: { not: wine.id },
-        location: log.previousSlot,
-        quantity: { gt: 0 },
-      },
-    })
-    restoredLocation = slotTaken ? 'Unassigned' : log.previousSlot
-  } else if (wine.location === 'Finished') {
-    restoredLocation = 'Unassigned'
-  }
-
-  await db.$transaction([
-    db.wine.update({
-      where: { id: wine.id },
-      data: {
-        quantity: { increment: 1 },
-        location: restoredLocation,
-      },
-    }),
-    db.popLog.delete({
-      where: { id: logId },
-    }),
-  ])
-
-  revalidatePath('/')
-  revalidatePath('/archive')
-}
-
-export async function moveBottle(id: number, newLocation: string) {
-  await db.wine.update({
-    where: { id },
-    data: { location: newLocation },
-  })
-  revalidatePath('/')
-}
-
-export async function addStandardBox() {
-  const units = await db.storageUnit.findMany()
-  const boxCount = units.filter((u) => !u.isPermanent).length + 1
-  const uniqueSuffix = Date.now().toString().slice(-3)
-
-  let boxNum = boxCount
-  while (units.some((u) => u.prefix === `BOX${boxNum}`)) {
-    boxNum++
-  }
-
-  await db.storageUnit.create({
-    data: {
-      name: `Box ${boxNum}`,
-      prefix: `BOX${boxNum}` || `BOX${uniqueSuffix}`,
-      rows: 4,
-      cols: 3,
-      isPermanent: false,
-    },
-  })
-  revalidatePath('/')
-}
-
-export async function updateStorageUnit(formData: FormData) {
-  const id = Number(formData.get('id'))
-  const name = (formData.get('name') as string)?.trim() || 'Storage Unit'
-  const rows = Math.min(Math.max(Number(formData.get('rows')) || 4, 1), 20)
-  const cols = Math.min(Math.max(Number(formData.get('cols')) || 3, 1), 20)
-
-  await db.storageUnit.update({
-    where: { id },
-    data: { name, rows, cols },
-  })
-  revalidatePath('/')
-}
-
-export async function deleteStorageUnit(id: number) {
-  const unit = await db.storageUnit.findUnique({ where: { id } })
-  if (!unit || unit.isPermanent) return
-
-  await db.wine.updateMany({
-    where: {
-      location: {
-        startsWith: `${unit.prefix}-`,
-      },
-    },
-    data: { location: 'Unassigned' },
-  })
-
-  await db.storageUnit.delete({ where: { id } })
-  revalidatePath('/')
-}
+  if
