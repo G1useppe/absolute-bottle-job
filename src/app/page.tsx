@@ -1,6 +1,7 @@
 import { db } from '@/lib/db'
 import { addQuickBottle } from './actions'
 import WineCard from '@/components/WineCard'
+import CellarRack from '@/components/CellarRack'
 
 export const dynamic = 'force-dynamic'
 
@@ -53,7 +54,7 @@ export default async function CellarDashboard() {
         />
         <input
           name="location"
-          placeholder="Location (e.g. Rack A1)"
+          placeholder="Slot (e.g. A1, B4)"
           className="bg-zinc-950 p-2.5 rounded-xl border border-zinc-800 text-sm text-white"
         />
         <input
@@ -88,10 +89,13 @@ export default async function CellarDashboard() {
         </button>
       </form>
 
-      {/* Wine Grid */}
+      {/* Interactive 2D Wine Rack */}
+      <CellarRack wines={wines} />
+
+      {/* Wine Card Grid */}
       {wines.length === 0 ? (
         <div className="text-center py-16 border border-dashed border-zinc-800 rounded-2xl text-zinc-500">
-          Cellar is currently dry. Add your first bottle above!
+          Cellar is currently dry. Click any slot in the rack above to stash your first bottle!
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
