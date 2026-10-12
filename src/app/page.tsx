@@ -1,9 +1,9 @@
 import { db } from '@/lib/db'
 import { addQuickBottle } from './actions'
-import WineCard from '@/components/WineCard'
 import CellarRack from '@/components/CellarRack'
 import DiscoHeader from '@/components/DiscoArt'
 import GiSearchSelect from '@/components/GiSearchSelect'
+import BottleLineup from '@/components/BottleLineup'
 
 export const dynamic = 'force-dynamic'
 
@@ -145,27 +145,8 @@ export default async function CellarDashboard() {
       {/* Interactive 5x8 Rack + Dynamic 4x3 Boxes */}
       <CellarRack wines={wines} units={units} />
 
-      {/* Wine Card Menu Grid */}
-      <div className="mb-4 flex items-center justify-between">
-        <h2
-          style={{ fontFamily: 'var(--font-display)' }}
-          className="text-2xl font-black"
-        >
-          Bottle Lineup
-        </h2>
-      </div>
-
-      {wines.length === 0 ? (
-        <div className="text-center py-16 theme-card rounded-3xl opacity-80 font-semibold">
-          Cellar is currently dry. Tap any cubby in the rack above to stash your first bottle!
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {wines.map((wine) => (
-            <WineCard key={wine.id} wine={wine} />
-          ))}
-        </div>
-      )}
+      {/* Bottle Lineup with Cards & Excel Spreadsheet Toggle */}
+      <BottleLineup wines={wines} />
     </main>
   )
 }
