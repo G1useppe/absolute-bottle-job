@@ -1,8 +1,21 @@
 'use server'
 
 import { db } from '@/lib/db'
-import { isValidGI } from '@/lib/gis'
+import { ALL_KNOWN_GIS, isValidGI, normalizeGiSearch } from '@/lib/gis'
 import { revalidatePath } from 'next/cache'
+
+export type WineUpdatePayload = {
+  id: number
+  winery: string
+  name: string | null
+  gi: string
+  grapeVariety: string
+  styleCategory: string
+  vintage: number | null
+  quantity: number
+  location: string | null
+  color: string
+}
 
 export async function addQuickBottle(formData: FormData) {
   const rawLocation = (formData.get('location') as string) || 'Unassigned'
@@ -28,6 +41,58 @@ export async function addQuickBottle(formData: FormData) {
       color: formData.get('color') as string,
       location: cleanLocation || 'Unassigned',
     },
+  })
+  revalidatePath('/')
+}
+
+export async function saveBulkWineEdits(updates: WineUpdatePayload[]) {
+  for (const item of updates) {
+    // Match GI forgivingly (handles case/accent differences)
+    const matchedGi =
+      ALL_KNOWN_GIS.find(
+        (g) => normalizeGiSearch(g) === normalizeGiSearch(item.gi)
+      ) || (isValidGI(item.gi) ? item.gi : null)
+
+    if (!matchedGi) {
+      throw new Error(
+        `Invalid GI "${item.gi}" on ${item.winery}. Please pick an official GI from the list.`
+      )
+    }
+
+    const cleanName =
+      item.name && item.name.trim().length > 0 ? item.name.trim() : null
+    const rawLoc = (item.location || 'Unassigned').trim()
+    const cleanQty = Math.max(0, Number(item.quantity) || 0)
+
+    const cleanLoc =
+      cleanQty === 0
+        ? 'Finished'
+        : rawLoc.toUpperCase() === 'UNASSIGNED' || rawLoc === ''
+        ? 'Unassigned'
+        : rawLoc.toUpperCase().replace(/^RACK\s+/i, '')
+
+    await db.wine.update({
+      where: { id: item.id },
+      data: {
+        winery: item.winery.trim() || 'Unknown Producer',
+        name: cleanName,
+        gi: matchedGi,
+        grapeVariety: item.grapeVariety.trim() || 'Blend',
+        styleCategory: item.styleCategory.trim() || 'Classic',
+        vintage: item.vintage ? Number(item.vintage) : null,
+        quantity: cleanQty,
+        location: cleanLoc,
+        color: item.color,
+      },
+    })
+  }
+
+  revalidatePath('/')
+}
+
+export async function deleteBottle(id: number) {
+  await db.wine.delete({
+    where: { id },
   })
   revalidatePath('/')
 }
