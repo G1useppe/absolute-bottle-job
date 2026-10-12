@@ -47,7 +47,6 @@ export async function addQuickBottle(formData: FormData) {
 
 export async function saveBulkWineEdits(updates: WineUpdatePayload[]) {
   for (const item of updates) {
-    // Match GI forgivingly (handles case/accent differences)
     const matchedGi =
       ALL_KNOWN_GIS.find(
         (g) => normalizeGiSearch(g) === normalizeGiSearch(item.gi)
@@ -88,6 +87,7 @@ export async function saveBulkWineEdits(updates: WineUpdatePayload[]) {
   }
 
   revalidatePath('/')
+  revalidatePath('/archive')
 }
 
 export async function deleteBottle(id: number) {
@@ -95,6 +95,7 @@ export async function deleteBottle(id: number) {
     where: { id },
   })
   revalidatePath('/')
+  revalidatePath('/archive')
 }
 
 export async function popCork(id: number) {
@@ -103,14 +104,119 @@ export async function popCork(id: number) {
 
   const newQty = wine.quantity - 1
 
+  await db.$transaction([
+    db.popLog.create({
+      data: {
+        wineId: wine.id,
+        previousSlot: wine.location || 'Unassigned',
+      },
+    }),
+    db.wine.update({
+      where: { id },
+      data: {
+        quantity: newQty,
+        location: newQty === 0 ? 'Finished' : wine.location,
+      },
+    }),
+  ])
+
+  revalidatePath('/')
+  revalidatePath('/archive')
+}
+
+export async function unpopCork(id: number) {
+  const wine = await db.wine.findUnique({ where: { id } })
+  if (!wine) return
+
+  // Find the most recent cork pop for this wine to recover its previous slot
+  const latestLog = await db.popLog.findFirst({
+    where: { wineId: id },
+    orderBy: { poppedAt: 'desc' },
+  })
+
+  let restoredLocation = wine.location
+
+  if (
+    (!wine.location ||
+      wine.location === 'Finished' ||
+      wine.location === 'Unassigned') &&
+    latestLog?.previousSlot &&
+    latestLog.previousSlot !== 'Finished' &&
+    latestLog.previousSlot !== 'Unassigned'
+  ) {
+    // Make sure another active bottle hasn't claimed that slot in the meantime
+    const slotTaken = await db.wine.findFirst({
+      where: {
+        id: { not: id },
+        location: latestLog.previousSlot,
+        quantity: { gt: 0 },
+      },
+    })
+    restoredLocation = slotTaken ? 'Unassigned' : latestLog.previousSlot
+  } else if (wine.location === 'Finished') {
+    restoredLocation = 'Unassigned'
+  }
+
   await db.wine.update({
     where: { id },
     data: {
-      quantity: newQty,
-      location: newQty === 0 ? 'Finished' : wine.location,
+      quantity: { increment: 1 },
+      location: restoredLocation,
     },
   })
+
+  if (latestLog) {
+    await db.popLog.delete({ where: { id: latestLog.id } })
+  }
+
   revalidatePath('/')
+  revalidatePath('/archive')
+}
+
+export async function unpopLogEntry(logId: number) {
+  const log = await db.popLog.findUnique({ where: { id: logId } })
+  if (!log) return
+
+  const wine = await db.wine.findUnique({ where: { id: log.wineId } })
+  if (!wine) return
+
+  let restoredLocation = wine.location
+
+  if (
+    (!wine.location ||
+      wine.location === 'Finished' ||
+      wine.location === 'Unassigned') &&
+    log.previousSlot &&
+    log.previousSlot !== 'Finished' &&
+    log.previousSlot !== 'Unassigned'
+  ) {
+    const slotTaken = await db.wine.findFirst({
+      where: {
+        id: { not: wine.id },
+        location: log.previousSlot,
+        quantity: { gt: 0 },
+      },
+    })
+    restoredLocation = slotTaken ? 'Unassigned' : log.previousSlot
+  } else if (wine.location === 'Finished') {
+    restoredLocation = 'Unassigned'
+  }
+
+  await db.$transaction([
+    db.wine.update({
+      where: { id: wine.id },
+      data: {
+        quantity: { increment: 1 },
+        location: restoredLocation,
+      },
+    }),
+    db.popLog.delete({
+      where: { id: logId },
+    }),
+  ])
+
+  revalidatePath('/')
+  revalidatePath('/archive')
 }
 
 export async function moveBottle(id: number, newLocation: string) {
