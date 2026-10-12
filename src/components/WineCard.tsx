@@ -5,7 +5,6 @@ import { motion, AnimatePresence } from 'framer-motion'
 import {
   Wine as WineIcon,
   MapPin,
-  Globe2,
   RotateCcw,
   Clock,
   ThumbsUp,
@@ -15,6 +14,7 @@ import {
 } from 'lucide-react'
 import { popCork, unpopCork } from '@/app/actions'
 import { getMaturityInfo } from '@/lib/maturity'
+import { formatWineDisplay } from '@/lib/wineDisplay'
 
 type WineProps = {
   id: number
@@ -71,12 +71,7 @@ export default function WineCard({ wine }: { wine: WineProps }) {
 
   const theme = badgeStyles[wine.color] || badgeStyles.Red
   const maturity = getMaturityInfo(wine)
-  const hasCuvee = Boolean(wine.name && wine.name.trim().length > 0)
-
-  const eyebrowText = hasCuvee
-    ? `${wine.winery} • ${wine.vintage || 'NV'}`
-    : `${wine.gi} • ${wine.vintage || 'NV'}`
-  const headlineText = hasCuvee ? wine.name : wine.winery
+  const display = formatWineDisplay(wine)
 
   const slots = (wine.location || '')
     .split(',')
@@ -145,30 +140,35 @@ export default function WineCard({ wine }: { wine: WineProps }) {
             </span>
           </div>
 
-          <div className="mt-3">
+          <div className="mt-3.5">
             <p
               style={{ fontFamily: 'var(--font-mono)' }}
-              className="text-xs uppercase tracking-wider opacity-75 font-bold"
+              className="text-xs uppercase tracking-wider text-[#D4E44A] font-bold"
             >
-              {eyebrowText}
+              {display.eyebrow}
             </p>
             <h3
               style={{ fontFamily: 'var(--font-display)' }}
               className="text-2xl font-black mt-0.5 leading-tight"
             >
-              {headlineText}
+              {display.producerHeadline}
             </h3>
+            {display.cuveeSubheadline && (
+              <p
+                style={{ fontFamily: 'var(--font-display)' }}
+                className="text-base italic font-bold opacity-85 mt-0.5 leading-snug"
+              >
+                {display.cuveeSubheadline}
+              </p>
+            )}
           </div>
 
-          <div className="mt-3 flex flex-wrap gap-1.5">
-            <span className="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-0.5 rounded-md bg-[#D4E44A]/30 border border-[var(--border-ink)]">
-              <Globe2 size={12} /> {wine.gi}
+          <div className="mt-3.5 flex flex-wrap gap-1.5">
+            <span className="text-xs font-bold px-2.5 py-0.5 rounded-md theme-recessed">
+              {display.grapePill}
             </span>
-            <span className="text-xs font-semibold px-2.5 py-0.5 rounded-md theme-recessed">
-              {wine.grapeVariety}
-            </span>
-            <span className="text-xs font-medium px-2.5 py-0.5 rounded-md theme-recessed opacity-85">
-              {wine.styleCategory}
+            <span className="text-xs font-medium px-2.5 py-0.5 rounded-md theme-recessed opacity-80">
+              {display.stylePill}
             </span>
           </div>
         </div>
@@ -208,7 +208,6 @@ export default function WineCard({ wine }: { wine: WineProps }) {
           </div>
         </div>
 
-        {/* Slide-Down Tasting Ticket on Cork Pop */}
         <AnimatePresence>
           {showTicket && (
             <motion.div
@@ -234,7 +233,6 @@ export default function WineCard({ wine }: { wine: WineProps }) {
                   </button>
                 </div>
 
-                {/* Re-Buy / Pass Stamp Selector */}
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
