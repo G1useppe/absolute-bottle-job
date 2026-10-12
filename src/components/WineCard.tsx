@@ -1,8 +1,8 @@
 'use client'
 
 import { motion } from 'framer-motion'
-import { Wine as WineIcon, MapPin, Globe2 } from 'lucide-react'
-import { popCork } from '@/app/actions'
+import { Wine as WineIcon, MapPin, Globe2, RotateCcw } from 'lucide-react'
+import { popCork, unpopCork } from '@/app/actions'
 
 type WineProps = {
   id: number
@@ -124,15 +124,27 @@ export default function WineCard({ wine }: { wine: WineProps }) {
             {wine.location || 'UNASSIGNED'}
           </span>
 
-          <button
-            type="button"
-            disabled={wine.quantity <= 0}
-            onClick={() => popCork(wine.id)}
-            className="retro-btn flex items-center gap-1.5 rounded-xl bg-[#E04F33] text-[#FFFDF9] px-3.5 py-1.5 text-xs font-bold disabled:opacity-35 cursor-pointer"
-          >
-            <WineIcon size={14} />
-            Pop a Cork
-          </button>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => unpopCork(wine.id)}
+              title="Unpop a cork (+1 bottle & restore slot)"
+              className="retro-btn flex items-center gap-1 rounded-xl theme-recessed px-2.5 py-1.5 text-xs font-bold cursor-pointer"
+            >
+              <RotateCcw size={13} />
+              Unpop
+            </button>
+
+            <button
+              type="button"
+              disabled={wine.quantity <= 0}
+              onClick={() => popCork(wine.id)}
+              className="retro-btn flex items-center gap-1.5 rounded-xl bg-[#E04F33] text-[#FFFDF9] px-3 py-1.5 text-xs font-bold disabled:opacity-35 cursor-pointer"
+            >
+              <WineIcon size={14} />
+              Pop
+            </button>
+          </div>
         </div>
       </div>
     </motion.div>
