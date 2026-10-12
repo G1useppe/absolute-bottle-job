@@ -24,27 +24,27 @@ const badgeStyles: Record<
   Red: {
     pill: 'bg-[#C93B2B] text-[#FFFDF9]',
     accentBar: 'bg-[#C93B2B]',
-    label: '🍒 Red Pour',
+    label: 'Red',
   },
   White: {
     pill: 'bg-[#E9B842] text-[#1C241B]',
     accentBar: 'bg-[#E9B842]',
-    label: '🍋 Crisp White',
+    label: 'White',
   },
   Rosé: {
     pill: 'bg-[#F0788C] text-[#1C241B]',
     accentBar: 'bg-[#F0788C]',
-    label: '🌸 Chill Rosé',
+    label: 'Rosé',
   },
   Orange: {
     pill: 'bg-[#E87A2E] text-[#1C241B]',
     accentBar: 'bg-[#E87A2E]',
-    label: '🍊 Skin Contact',
+    label: 'Skin Contact',
   },
   Sparkling: {
     pill: 'bg-[#C8D63E] text-[#1C241B]',
     accentBar: 'bg-[#C8D63E]',
-    label: '✨ Fizz / Bubbles',
+    label: 'Sparkling',
   },
 }
 
@@ -52,7 +52,6 @@ export default function WineCard({ wine }: { wine: WineProps }) {
   const theme = badgeStyles[wine.color] || badgeStyles.Red
   const hasCuvee = Boolean(wine.name && wine.name.trim().length > 0)
 
-  // Old World fallback: if no cuvée, promote Winery to main headline and show GI in the eyebrow
   const eyebrowText = hasCuvee
     ? `${wine.winery} • ${wine.vintage || 'NV'}`
     : `${wine.gi} • ${wine.vintage || 'NV'}`
@@ -71,7 +70,8 @@ export default function WineCard({ wine }: { wine: WineProps }) {
         <div>
           <div className="flex justify-between items-start gap-2">
             <span
-              className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full border-2 border-[#1C241B] ${theme.pill}`}
+              style={{ fontFamily: 'var(--font-mono)' }}
+              className={`text-[11px] uppercase tracking-wider font-bold px-2.5 py-0.5 rounded-full border-2 border-[#1C241B] ${theme.pill}`}
             >
               {theme.label}
             </span>
@@ -104,10 +104,10 @@ export default function WineCard({ wine }: { wine: WineProps }) {
               <Globe2 size={12} /> {wine.gi}
             </span>
             <span className="text-xs font-semibold px-2.5 py-0.5 rounded-md theme-recessed">
-              🍇 {wine.grapeVariety}
+              {wine.grapeVariety}
             </span>
             <span className="text-xs font-medium px-2.5 py-0.5 rounded-md theme-recessed opacity-85">
-              ✨ {wine.styleCategory}
+              {wine.styleCategory}
             </span>
           </div>
         </div>
