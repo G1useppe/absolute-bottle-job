@@ -10,7 +10,8 @@ generator client {
 model Wine {
   id            Int      @id @default(autoincrement())
   winery        String
-  name          String
+  name          String?  // Optional for Old World / Estate wines (e.g. Château Meyney)
+  gi            String   @default("Hunter Valley") // Enforced Geographical Indication
   grapeVariety  String
   styleCategory String
   vintage       Int?
@@ -22,8 +23,8 @@ model Wine {
 
 model StorageUnit {
   id          Int     @id @default(autoincrement())
-  name        String  // e.g. "Main Rack", "Box 1"
-  prefix      String  @unique // "MAIN" -> A1..E8, "BOX1" -> BOX1-A1..BOX1-D3
+  name        String
+  prefix      String  @unique
   rows        Int     @default(5)
   cols        Int     @default(8)
   isPermanent Boolean @default(false)
