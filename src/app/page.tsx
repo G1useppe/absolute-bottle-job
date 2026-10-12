@@ -70,7 +70,7 @@ export default async function CellarDashboard() {
             style={{ fontFamily: 'var(--font-mono)' }}
             className="text-[11px] font-bold uppercase opacity-65"
           >
-            Leave Cuvée blank for Old World estates (e.g. Château Meyney)
+            Multi-bottle tip: Set Qty &gt; 1 with a starting slot (e.g. A1 or BOX1-A1) to auto-fill consecutive slots
           </span>
         </div>
 
@@ -109,7 +109,7 @@ export default async function CellarDashboard() {
             />
             <input
               name="location"
-              placeholder="Slot (A1 / BOX1-A1)"
+              placeholder="Start Slot (A1 or A1, A2)"
               className="theme-input p-2.5 rounded-xl text-sm font-semibold"
             />
           </div>
@@ -120,8 +120,9 @@ export default async function CellarDashboard() {
               type="number"
               defaultValue={1}
               min={1}
+              max={48}
               className="w-24 theme-input p-2.5 rounded-xl text-sm font-bold text-center"
-              title="Quantity"
+              title="Number of bottles to stash"
             />
             <select
               name="color"
@@ -139,7 +140,7 @@ export default async function CellarDashboard() {
             type="submit"
             className="retro-btn bg-[#E04F33] text-[#FFFDF9] font-bold rounded-xl text-sm cursor-pointer py-2.5"
           >
-            + Stash Bottle
+            + Stash Bottle(s)
           </button>
         </div>
       </form>
