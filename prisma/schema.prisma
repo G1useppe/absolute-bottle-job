@@ -15,6 +15,8 @@ model Wine {
   grapeVariety  String
   styleCategory String
   vintage       Int?
+  drinkFrom     Int?
+  drinkUntil    Int?
   quantity      Int      @default(1)
   location      String?
   color         String
@@ -28,6 +30,10 @@ model PopLog {
   wine         Wine     @relation(fields: [wineId], references: [id], onDelete: Cascade)
   previousSlot String?
   poppedAt     DateTime @default(now())
+  rating       Int?
+  tastingNotes String?
+  buyAgain     String?
+  pricePaid    Float?
 }
 
 model StorageUnit {
