@@ -19,6 +19,13 @@ export type WineUpdatePayload = {
   color: string
 }
 
+export type PopTicketPayload = {
+  rating?: number | null
+  tastingNotes?: string | null
+  buyAgain?: string | null // 'REBUY' | 'PASS' | null
+  pricePaid?: number | null
+}
+
 function parseSlotList(location: string | null | undefined): string[] {
   if (!location) return []
   return location
@@ -217,7 +224,11 @@ export async function deleteBottle(id: number) {
   revalidatePath('/archive')
 }
 
-export async function popCork(id: number, specificSlot?: string) {
+export async function popCork(
+  id: number,
+  specificSlot?: string,
+  ticket?: PopTicketPayload
+) {
   const wine = await db.wine.findUnique({ where: { id } })
   if (!wine || wine.quantity <= 0) return
 
@@ -241,11 +252,32 @@ export async function popCork(id: number, specificSlot?: string) {
 
   const newQty = wine.quantity - 1
 
+  const cleanRating =
+    ticket?.rating && !Number.isNaN(Number(ticket.rating))
+      ? Math.min(Math.max(Number(ticket.rating), 1), 100)
+      : null
+  const cleanPrice =
+    ticket?.pricePaid && !Number.isNaN(Number(ticket.pricePaid))
+      ? Math.max(0, Number(ticket.pricePaid))
+      : null
+  const cleanNotes =
+    ticket?.tastingNotes && ticket.tastingNotes.trim().length > 0
+      ? ticket.tastingNotes.trim()
+      : null
+  const cleanBuyAgain =
+    ticket?.buyAgain === 'REBUY' || ticket?.buyAgain === 'PASS'
+      ? ticket.buyAgain
+      : null
+
   await db.$transaction([
     db.popLog.create({
       data: {
         wineId: wine.id,
         previousSlot: poppedSlot,
+        rating: cleanRating,
+        tastingNotes: cleanNotes,
+        buyAgain: cleanBuyAgain,
+        pricePaid: cleanPrice,
       },
     }),
     db.wine.update({
@@ -258,6 +290,40 @@ export async function popCork(id: number, specificSlot?: string) {
   ])
 
   revalidatePath('/')
+  revalidatePath('/archive')
+}
+
+export async function updatePopLogTicket(
+  logId: number,
+  ticket: PopTicketPayload
+) {
+  const cleanRating =
+    ticket.rating && !Number.isNaN(Number(ticket.rating))
+      ? Math.min(Math.max(Number(ticket.rating), 1), 100)
+      : null
+  const cleanPrice =
+    ticket.pricePaid && !Number.isNaN(Number(ticket.pricePaid))
+      ? Math.max(0, Number(ticket.pricePaid))
+      : null
+  const cleanNotes =
+    ticket.tastingNotes && ticket.tastingNotes.trim().length > 0
+      ? ticket.tastingNotes.trim()
+      : null
+  const cleanBuyAgain =
+    ticket.buyAgain === 'REBUY' || ticket.buyAgain === 'PASS'
+      ? ticket.buyAgain
+      : null
+
+  await db.popLog.update({
+    where: { id: logId },
+    data: {
+      rating: cleanRating,
+      tastingNotes: cleanNotes,
+      buyAgain: cleanBuyAgain,
+      pricePaid: cleanPrice,
+    },
+  })
+
   revalidatePath('/archive')
 }
 
