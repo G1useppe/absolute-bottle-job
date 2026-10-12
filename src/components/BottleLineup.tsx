@@ -27,6 +27,8 @@ type WineItem = {
   grapeVariety: string
   styleCategory: string
   vintage: number | null
+  drinkFrom: number | null
+  drinkUntil: number | null
   quantity: number
   location: string | null
   color: string
@@ -64,6 +66,8 @@ export default function BottleLineup({ wines }: { wines: WineItem[] }) {
         d.grapeVariety !== orig.grapeVariety ||
         d.styleCategory !== orig.styleCategory ||
         Number(d.vintage || 0) !== Number(orig.vintage || 0) ||
+        Number(d.drinkFrom || 0) !== Number(orig.drinkFrom || 0) ||
+        Number(d.drinkUntil || 0) !== Number(orig.drinkUntil || 0) ||
         Number(d.quantity) !== Number(orig.quantity) ||
         (d.location || '') !== (orig.location || '') ||
         d.color !== orig.color
@@ -73,7 +77,6 @@ export default function BottleLineup({ wines }: { wines: WineItem[] }) {
     return set
   }, [wines, drafts])
 
-  // Cards mode shows in-stock bottles; Spreadsheet mode shows the entire database
   const filteredWines = useMemo(() => {
     const baseList =
       mode === 'cards' ? wines.filter((w) => w.quantity > 0) : wines
@@ -143,6 +146,8 @@ export default function BottleLineup({ wines }: { wines: WineItem[] }) {
         grapeVariety: row.grapeVariety,
         styleCategory: row.styleCategory,
         vintage: row.vintage ? Number(row.vintage) : null,
+        drinkFrom: row.drinkFrom ? Number(row.drinkFrom) : null,
+        drinkUntil: row.drinkUntil ? Number(row.drinkUntil) : null,
         quantity: Number(row.quantity),
         location: row.location,
         color: row.color,
@@ -301,7 +306,7 @@ export default function BottleLineup({ wines }: { wines: WineItem[] }) {
           )}
 
           <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-left min-w-[1050px]">
+            <table className="w-full border-collapse text-left min-w-[1180px]">
               <thead>
                 <tr
                   style={{ fontFamily: 'var(--font-mono)' }}
@@ -310,34 +315,40 @@ export default function BottleLineup({ wines }: { wines: WineItem[] }) {
                   <th className="py-2.5 px-3 border-r border-[var(--border-ink)] w-12 text-center">
                     ID
                   </th>
-                  <th className="py-2.5 px-3 border-r border-[var(--border-ink)] min-w-[165px]">
+                  <th className="py-2.5 px-3 border-r border-[var(--border-ink)] min-w-[155px]">
                     Producer / Estate
                   </th>
-                  <th className="py-2.5 px-3 border-r border-[var(--border-ink)] min-w-[140px]">
-                    Cuvée (Optional)
+                  <th className="py-2.5 px-3 border-r border-[var(--border-ink)] min-w-[130px]">
+                    Cuvée
                   </th>
-                  <th className="py-2.5 px-3 border-r border-[var(--border-ink)] min-w-[190px]">
+                  <th className="py-2.5 px-3 border-r border-[var(--border-ink)] min-w-[180px]">
                     Official GI
                   </th>
-                  <th className="py-2.5 px-3 border-r border-[var(--border-ink)] min-w-[140px]">
-                    Grape Variety
+                  <th className="py-2.5 px-3 border-r border-[var(--border-ink)] min-w-[130px]">
+                    Grape
                   </th>
-                  <th className="py-2.5 px-3 border-r border-[var(--border-ink)] min-w-[115px]">
+                  <th className="py-2.5 px-3 border-r border-[var(--border-ink)] min-w-[110px]">
                     Style
                   </th>
-                  <th className="py-2.5 px-3 border-r border-[var(--border-ink)] w-24 text-center">
+                  <th className="py-2.5 px-3 border-r border-[var(--border-ink)] w-20 text-center">
                     Vintage
+                  </th>
+                  <th className="py-2.5 px-3 border-r border-[var(--border-ink)] w-20 text-center">
+                    From
+                  </th>
+                  <th className="py-2.5 px-3 border-r border-[var(--border-ink)] w-20 text-center">
+                    Until
                   </th>
                   <th className="py-2.5 px-3 border-r border-[var(--border-ink)] w-28">
                     Color
                   </th>
-                  <th className="py-2.5 px-3 border-r border-[var(--border-ink)] w-20 text-center">
+                  <th className="py-2.5 px-3 border-r border-[var(--border-ink)] w-16 text-center">
                     Qty
                   </th>
-                  <th className="py-2.5 px-3 border-r border-[var(--border-ink)] w-28">
-                    Slot
+                  <th className="py-2.5 px-3 border-r border-[var(--border-ink)] min-w-[120px]">
+                    Slots
                   </th>
-                  <th className="py-2.5 px-3 w-24 text-center">Delete</th>
+                  <th className="py-2.5 px-3 w-20 text-center">Delete</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--border-ink)] text-xs">
@@ -414,3 +425,150 @@ export default function BottleLineup({ wines }: { wines: WineItem[] }) {
                           onKeyDown={handleKeyDownInCell}
                           className="w-full px-2.5 py-2 bg-transparent font-medium focus:outline-none focus:bg-[#D4E44A]/30"
                         />
+                      </td>
+                      <td className="p-0 border-r border-[var(--border-ink)]">
+                        <input
+                          type="text"
+                          value={row.styleCategory}
+                          onChange={(e) =>
+                            handleCellChange(
+                              orig.id,
+                              'styleCategory',
+                              e.target.value
+                            )
+                          }
+                          onKeyDown={handleKeyDownInCell}
+                          className="w-full px-2.5 py-2 bg-transparent font-medium focus:outline-none focus:bg-[#D4E44A]/30"
+                        />
+                      </td>
+                      <td className="p-0 border-r border-[var(--border-ink)]">
+                        <input
+                          type="number"
+                          value={row.vintage || ''}
+                          placeholder="NV"
+                          onChange={(e) =>
+                            handleCellChange(
+                              orig.id,
+                              'vintage',
+                              e.target.value ? Number(e.target.value) : null
+                            )
+                          }
+                          onKeyDown={handleKeyDownInCell}
+                          style={{ fontFamily: 'var(--font-mono)' }}
+                          className="w-full px-2 py-2 bg-transparent text-center font-bold focus:outline-none focus:bg-[#D4E44A]/30"
+                        />
+                      </td>
+                      <td className="p-0 border-r border-[var(--border-ink)]">
+                        <input
+                          type="number"
+                          value={row.drinkFrom || ''}
+                          placeholder="Auto"
+                          onChange={(e) =>
+                            handleCellChange(
+                              orig.id,
+                              'drinkFrom',
+                              e.target.value ? Number(e.target.value) : null
+                            )
+                          }
+                          onKeyDown={handleKeyDownInCell}
+                          style={{ fontFamily: 'var(--font-mono)' }}
+                          className="w-full px-2 py-2 bg-transparent text-center font-bold focus:outline-none focus:bg-[#D4E44A]/30"
+                        />
+                      </td>
+                      <td className="p-0 border-r border-[var(--border-ink)]">
+                        <input
+                          type="number"
+                          value={row.drinkUntil || ''}
+                          placeholder="Auto"
+                          onChange={(e) =>
+                            handleCellChange(
+                              orig.id,
+                              'drinkUntil',
+                              e.target.value ? Number(e.target.value) : null
+                            )
+                          }
+                          onKeyDown={handleKeyDownInCell}
+                          style={{ fontFamily: 'var(--font-mono)' }}
+                          className="w-full px-2 py-2 bg-transparent text-center font-bold focus:outline-none focus:bg-[#D4E44A]/30"
+                        />
+                      </td>
+                      <td className="p-0 border-r border-[var(--border-ink)]">
+                        <select
+                          value={row.color}
+                          onChange={(e) =>
+                            handleCellChange(orig.id, 'color', e.target.value)
+                          }
+                          className="w-full px-2 py-2 bg-transparent font-bold focus:outline-none focus:bg-[#D4E44A]/30 cursor-pointer"
+                        >
+                          {WINE_COLORS.map((c) => (
+                            <option
+                              key={c}
+                              value={c}
+                              className="bg-[#1C241B] text-[#F6F1E6]"
+                            >
+                              {c}
+                            </option>
+                          ))}
+                        </select>
+                      </td>
+                      <td className="p-0 border-r border-[var(--border-ink)]">
+                        <input
+                          type="number"
+                          min={0}
+                          value={row.quantity}
+                          onChange={(e) =>
+                            handleCellChange(
+                              orig.id,
+                              'quantity',
+                              Number(e.target.value)
+                            )
+                          }
+                          onKeyDown={handleKeyDownInCell}
+                          style={{ fontFamily: 'var(--font-mono)' }}
+                          className="w-full px-2 py-2 bg-transparent text-center font-bold focus:outline-none focus:bg-[#D4E44A]/30"
+                        />
+                      </td>
+                      <td className="p-0 border-r border-[var(--border-ink)]">
+                        <input
+                          type="text"
+                          value={row.location || ''}
+                          placeholder="Unassigned"
+                          onChange={(e) =>
+                            handleCellChange(orig.id, 'location', e.target.value)
+                          }
+                          onKeyDown={handleKeyDownInCell}
+                          style={{ fontFamily: 'var(--font-mono)' }}
+                          className="w-full px-2.5 py-2 bg-transparent font-bold uppercase focus:outline-none focus:bg-[#D4E44A]/30"
+                        />
+                      </td>
+                      <td className="py-1 px-2 text-center">
+                        {confirmDeleteId === orig.id ? (
+                          <button
+                            type="button"
+                            onClick={() => deleteBottle(orig.id)}
+                            className="px-2 py-1 rounded bg-[#C93B2B] text-[#FFFDF9] text-[10px] font-bold uppercase cursor-pointer"
+                          >
+                            Confirm?
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteId(orig.id)}
+                            className="p-1.5 opacity-60 hover:opacity-100 hover:text-[#C93B2B] cursor-pointer"
+                            title="Delete row"
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+    </section>
+  )
+}
