@@ -1,9 +1,9 @@
 import { db } from '@/lib/db'
-import { WINE_GI_GROUPS } from '@/lib/gis'
 import { addQuickBottle } from './actions'
 import WineCard from '@/components/WineCard'
 import CellarRack from '@/components/CellarRack'
 import DiscoHeader from '@/components/DiscoArt'
+import GiSearchSelect from '@/components/GiSearchSelect'
 
 export const dynamic = 'force-dynamic'
 
@@ -83,29 +83,13 @@ export default async function CellarDashboard() {
             placeholder="Cuvée / Name (Optional — e.g. Vat 1)"
             className="theme-input p-2.5 rounded-xl text-sm font-semibold"
           />
-          <select
-            name="gi"
-            required
-            defaultValue=""
-            className="theme-input p-2.5 rounded-xl text-sm font-bold"
-          >
-            <option value="" disabled>
-              Select Official GI (Required)...
-            </option>
-            {WINE_GI_GROUPS.map((group) => (
-              <optgroup key={group.regionGroup} label={group.regionGroup}>
-                {group.gis.map((gi) => (
-                  <option key={gi} value={gi}>
-                    {gi}
-                  </option>
-                ))}
-              </optgroup>
-            ))}
-          </select>
+
+          {/* Enforced Searchable GI Combobox */}
+          <GiSearchSelect />
 
           <input
             name="grapeVariety"
-            placeholder="Grape / Blend (e.g. Cab Sauv / Merlot)"
+            placeholder="Grape / Blend (e.g. Nebbiolo, Sangiovese)"
             required
             className="theme-input p-2.5 rounded-xl text-sm font-semibold"
           />
