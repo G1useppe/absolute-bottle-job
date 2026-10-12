@@ -81,7 +81,6 @@ export default function CellarRack({
     'ALL'
   )
 
-  // Tasting ticket state for the Rack Inspector
   const [showSlotTicket, setShowSlotTicket] = useState(false)
   const [buyAgain, setBuyAgain] = useState<'REBUY' | 'PASS' | null>('REBUY')
   const [rating, setRating] = useState('')
@@ -164,7 +163,7 @@ export default function CellarRack({
                 style={{ fontFamily: 'var(--font-mono)' }}
                 className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#1C241B] text-[#F6F1E6]"
               >
-                {unit.rows}×{unit.cols}
+                {unit.rows}x{unit.cols}
               </span>
             </div>
 
@@ -249,7 +248,6 @@ export default function CellarRack({
             )}
           </AnimatePresence>
 
-          {/* 2D Bottle Matrix */}
           <div className="overflow-x-auto pb-1">
             <div className={isCompactBox ? 'min-w-[210px]' : 'min-w-[520px]'}>
               <div className="space-y-2.5">
@@ -360,7 +358,7 @@ export default function CellarRack({
             The Rack &amp; Box Matrix
           </h2>
           <p className="text-xs opacity-75 font-medium mt-0.5">
-            Tap any wax seal to inspect a bottle, filter by Drinking Window Radar, or add a 2×3 or 4×3 box
+            Tap any wax seal to inspect a bottle, filter by Drinking Window Radar, or add a 2x3 or 4x3 box
           </p>
         </div>
 
@@ -371,7 +369,7 @@ export default function CellarRack({
             className="retro-btn flex items-center gap-1.5 px-3 py-2 rounded-xl theme-recessed text-xs font-bold cursor-pointer"
           >
             <PackagePlus size={15} />
-            + Add 2×3 Box
+            + Add 2x3 Box
           </button>
 
           <button
@@ -380,12 +378,11 @@ export default function CellarRack({
             className="retro-btn flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#C8D63E] text-[#1C241B] text-xs font-bold cursor-pointer"
           >
             <PackagePlus size={15} />
-            + Add 4×3 Box
+            + Add 4x3 Box
           </button>
         </div>
       </div>
 
-      {/* Maturity Radar Filter Bar */}
       <div className="mb-6 p-3.5 rounded-2xl theme-recessed flex flex-wrap items-center justify-between gap-4">
         <div className="flex flex-wrap items-center gap-2">
           <span
@@ -438,7 +435,6 @@ export default function CellarRack({
         </div>
       )}
 
-      {/* Slot Inspector Bar */}
       <AnimatePresence mode="wait">
         {selectedSlot && (
           <motion.div
@@ -461,4 +457,199 @@ export default function CellarRack({
                       </span>
                       <span
                         style={{ fontFamily: 'var(--font-mono)' }}
-                        className={`px-
+                        className={`px-2 py-0.5 rounded-md border border-[#1C241B] text-[11px] font-bold ${selectedMaturity.badgeClass}`}
+                      >
+                        {selectedMaturity.label}
+                      </span>
+                      <span
+                        style={{ fontFamily: 'var(--font-mono)' }}
+                        className="text-xs uppercase font-bold opacity-75"
+                      >
+                        {selectedWine.gi} • {selectedWine.vintage || 'NV'}
+                      </span>
+                    </div>
+                    <h3
+                      style={{ fontFamily: 'var(--font-display)' }}
+                      className="text-xl font-black mt-1"
+                    >
+                      {selectedWine.name
+                        ? `${selectedWine.winery} ${selectedWine.name}`
+                        : selectedWine.winery}{' '}
+                      <span
+                        style={{ fontFamily: 'var(--font-sans)' }}
+                        className="text-sm font-semibold opacity-75"
+                      >
+                        — {selectedWine.grapeVariety} ({selectedWine.styleCategory})
+                      </span>
+                    </h3>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2 self-end md:self-center">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        moveBottle(selectedWine.id, 'Unassigned', selectedSlot)
+                      }
+                      className="retro-btn px-3 py-1.5 rounded-xl theme-card text-xs font-bold cursor-pointer"
+                    >
+                      Vacate {selectedSlot}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => unpopCork(selectedWine.id)}
+                      className="retro-btn flex items-center gap-1 px-3 py-1.5 rounded-xl theme-card text-xs font-bold cursor-pointer"
+                    >
+                      <RotateCcw size={13} />
+                      Unpop (+1)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setShowSlotTicket(!showSlotTicket)}
+                      className="retro-btn flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#E04F33] text-[#FFFDF9] text-xs font-bold cursor-pointer"
+                    >
+                      <WineIcon size={14} />
+                      Pop {selectedSlot} ({selectedWine.quantity} total)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedSlot(null)}
+                      className="p-1.5 opacity-60 hover:opacity-100 cursor-pointer"
+                    >
+                      <X size={16} />
+                    </button>
+                  </div>
+                </div>
+
+                {showSlotTicket && (
+                  <div className="p-3.5 rounded-xl theme-card flex flex-wrap items-center gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setBuyAgain(buyAgain === 'REBUY' ? null : 'REBUY')
+                      }
+                      className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold border-2 border-[#1C241B] cursor-pointer ${
+                        buyAgain === 'REBUY'
+                          ? 'bg-[#C8D63E] text-[#1C241B]'
+                          : 'theme-recessed opacity-65'
+                      }`}
+                    >
+                      <ThumbsUp size={13} /> Re-Buy
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setBuyAgain(buyAgain === 'PASS' ? null : 'PASS')
+                      }
+                      className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold border-2 border-[#1C241B] cursor-pointer ${
+                        buyAgain === 'PASS'
+                          ? 'bg-[#C93B2B] text-[#FFFDF9]'
+                          : 'theme-recessed opacity-65'
+                      }`}
+                    >
+                      <ThumbsDown size={13} /> Pass
+                    </button>
+                    <input
+                      type="number"
+                      min={50}
+                      max={100}
+                      value={rating}
+                      onChange={(e) => setRating(e.target.value)}
+                      placeholder="Score / 100"
+                      className="w-28 theme-input px-2.5 py-1.5 rounded-lg text-xs font-bold"
+                    />
+                    <input
+                      type="number"
+                      min={0}
+                      step="0.01"
+                      value={pricePaid}
+                      onChange={(e) => setPricePaid(e.target.value)}
+                      placeholder="Price ($)"
+                      className="w-28 theme-input px-2.5 py-1.5 rounded-lg text-xs font-bold"
+                    />
+                    <input
+                      type="text"
+                      value={tastingNotes}
+                      onChange={(e) => setTastingNotes(e.target.value)}
+                      placeholder="Tasting note..."
+                      className="flex-1 min-w-[180px] theme-input px-2.5 py-1.5 rounded-lg text-xs font-semibold"
+                    />
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await popCork(selectedWine.id, selectedSlot)
+                        setShowSlotTicket(false)
+                      }}
+                      className="retro-btn px-3 py-1.5 rounded-lg theme-recessed text-xs font-bold cursor-pointer"
+                    >
+                      Skip Notes
+                    </button>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await popCork(selectedWine.id, selectedSlot, {
+                          rating: rating ? Number(rating) : null,
+                          pricePaid: pricePaid ? Number(pricePaid) : null,
+                          tastingNotes,
+                          buyAgain,
+                        })
+                        setShowSlotTicket(false)
+                        setRating('')
+                        setPricePaid('')
+                        setTastingNotes('')
+                      }}
+                      className="retro-btn flex items-center gap-1 px-3.5 py-1.5 rounded-lg bg-[#E04F33] text-[#FFFDF9] text-xs font-bold cursor-pointer"
+                    >
+                      <Check size={13} /> Log &amp; Pop
+                    </button>
+                  </div>
+                )}
+              </>
+            ) : (
+              <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+                <div>
+                  <span
+                    style={{ fontFamily: 'var(--font-mono)' }}
+                    className="px-2.5 py-0.5 rounded-md bg-[#1C241B] text-[#F6F1E6] text-xs font-bold"
+                  >
+                    SLOT {selectedSlot} — OPEN CUBBY
+                  </span>
+                  <p className="text-xs font-medium opacity-80 mt-1.5">
+                    Drop an unslotted bottle into{' '}
+                    <span style={{ fontFamily: 'var(--font-mono)' }} className="font-bold">
+                      {selectedSlot}
+                    </span>{' '}
+                    or stash a new batch starting at this slot:
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 w-full md:w-auto justify-end">
+                  {unassignedWines.slice(0, 3).map((w) => (
+                    <button
+                      key={w.id}
+                      type="button"
+                      onClick={() => moveBottle(w.id, selectedSlot)}
+                      className="retro-btn flex items-center gap-1.5 px-3 py-1.5 rounded-xl theme-card text-xs font-bold cursor-pointer"
+                    >
+                      Slot {w.name ? `${w.winery} ${w.name}` : w.winery} (
+                      {w.unslottedCount} unslotted)
+                      <ArrowRight size={12} />
+                    </button>
+                  ))}
+
+                  <button
+                    type="button"
+                    onClick={() => prefillQuickAdd(selectedSlot)}
+                    className="retro-btn flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#C8D63E] text-[#1C241B] text-xs font-bold cursor-pointer"
+                  >
+                    <PlusCircle size={14} />
+                    Stash Starting at {selectedSlot}
+                  </button>
+                </div>
+              </div>
+            )}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </section>
+  )
+}
