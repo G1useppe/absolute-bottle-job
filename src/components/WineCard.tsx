@@ -1,7 +1,18 @@
 'use client'
 
-import { motion } from 'framer-motion'
-import { Wine as WineIcon, MapPin, Globe2, RotateCcw, Clock } from 'lucide-react'
+import { useState } from 'react'
+import { motion, AnimatePresence } from 'framer-motion'
+import {
+  Wine as WineIcon,
+  MapPin,
+  Globe2,
+  RotateCcw,
+  Clock,
+  ThumbsUp,
+  ThumbsDown,
+  X,
+  Check,
+} from 'lucide-react'
 import { popCork, unpopCork } from '@/app/actions'
 import { getMaturityInfo } from '@/lib/maturity'
 
@@ -52,6 +63,12 @@ const badgeStyles: Record<
 }
 
 export default function WineCard({ wine }: { wine: WineProps }) {
+  const [showTicket, setShowTicket] = useState(false)
+  const [buyAgain, setBuyAgain] = useState<'REBUY' | 'PASS' | null>('REBUY')
+  const [rating, setRating] = useState('')
+  const [pricePaid, setPricePaid] = useState('')
+  const [tastingNotes, setTastingNotes] = useState('')
+
   const theme = badgeStyles[wine.color] || badgeStyles.Red
   const maturity = getMaturityInfo(wine)
   const hasCuvee = Boolean(wine.name && wine.name.trim().length > 0)
@@ -72,6 +89,24 @@ export default function WineCard({ wine }: { wine: WineProps }) {
       : slots.length <= 3
       ? slots.join(', ')
       : `${slots.slice(0, 3).join(', ')} +${slots.length - 3} more`
+
+  const handleConfirmPopWithTicket = async () => {
+    await popCork(wine.id, undefined, {
+      rating: rating ? Number(rating) : null,
+      pricePaid: pricePaid ? Number(pricePaid) : null,
+      tastingNotes,
+      buyAgain,
+    })
+    setShowTicket(false)
+    setRating('')
+    setPricePaid('')
+    setTastingNotes('')
+  }
+
+  const handleQuickSkipPop = async () => {
+    await popCork(wine.id)
+    setShowTicket(false)
+  }
 
   return (
     <motion.div
@@ -164,7 +199,7 @@ export default function WineCard({ wine }: { wine: WineProps }) {
             <button
               type="button"
               disabled={wine.quantity <= 0}
-              onClick={() => popCork(wine.id)}
+              onClick={() => setShowTicket(!showTicket)}
               className="retro-btn flex items-center gap-1.5 rounded-xl bg-[#E04F33] text-[#FFFDF9] px-3 py-1.5 text-xs font-bold disabled:opacity-35 cursor-pointer"
             >
               <WineIcon size={14} />
@@ -172,6 +207,115 @@ export default function WineCard({ wine }: { wine: WineProps }) {
             </button>
           </div>
         </div>
+
+        {/* Slide-Down Tasting Ticket on Cork Pop */}
+        <AnimatePresence>
+          {showTicket && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              className="overflow-hidden"
+            >
+              <div className="mt-4 p-3.5 rounded-2xl theme-recessed space-y-3">
+                <div className="flex items-center justify-between">
+                  <span
+                    style={{ fontFamily: 'var(--font-mono)' }}
+                    className="text-[11px] font-bold uppercase tracking-wider"
+                  >
+                    Tasting Ticket (Optional)
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setShowTicket(false)}
+                    className="opacity-60 hover:opacity-100 cursor-pointer"
+                  >
+                    <X size={14} />
+                  </button>
+                </div>
+
+                {/* Re-Buy / Pass Stamp Selector */}
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setBuyAgain(buyAgain === 'REBUY' ? null : 'REBUY')
+                    }
+                    className={`flex items-center justify-center gap-1.5 py-1.5 rounded-xl text-xs font-bold border-2 border-[#1C241B] cursor-pointer transition-all ${
+                      buyAgain === 'REBUY'
+                        ? 'bg-[#C8D63E] text-[#1C241B] shadow-[2px_2px_0px_0px_#1C241B]'
+                        : 'theme-card opacity-65'
+                    }`}
+                  >
+                    <ThumbsUp size={13} />
+                    Re-Buy
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setBuyAgain(buyAgain === 'PASS' ? null : 'PASS')
+                    }
+                    className={`flex items-center justify-center gap-1.5 py-1.5 rounded-xl text-xs font-bold border-2 border-[#1C241B] cursor-pointer transition-all ${
+                      buyAgain === 'PASS'
+                        ? 'bg-[#C93B2B] text-[#FFFDF9] shadow-[2px_2px_0px_0px_#1C241B]'
+                        : 'theme-card opacity-65'
+                    }`}
+                  >
+                    <ThumbsDown size={13} />
+                    Pass
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <input
+                    type="number"
+                    min={50}
+                    max={100}
+                    value={rating}
+                    onChange={(e) => setRating(e.target.value)}
+                    placeholder="Score / 100"
+                    className="theme-input px-2.5 py-1.5 rounded-xl text-xs font-bold"
+                  />
+                  <input
+                    type="number"
+                    min={0}
+                    step="0.01"
+                    value={pricePaid}
+                    onChange={(e) => setPricePaid(e.target.value)}
+                    placeholder="Price ($)"
+                    className="theme-input px-2.5 py-1.5 rounded-xl text-xs font-bold"
+                  />
+                </div>
+
+                <input
+                  type="text"
+                  value={tastingNotes}
+                  onChange={(e) => setTastingNotes(e.target.value)}
+                  placeholder="Quick tasting note (e.g. Dark cherry, cedar, decant 1hr)..."
+                  className="w-full theme-input px-2.5 py-1.5 rounded-xl text-xs font-semibold"
+                />
+
+                <div className="flex items-center justify-between gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={handleQuickSkipPop}
+                    className="retro-btn px-2.5 py-1.5 rounded-xl theme-card text-[11px] font-bold cursor-pointer"
+                  >
+                    Quick Pop (Skip)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleConfirmPopWithTicket}
+                    className="retro-btn flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-xl bg-[#E04F33] text-[#FFFDF9] text-xs font-bold cursor-pointer"
+                  >
+                    <Check size={14} />
+                    Log &amp; Pop Cork
+                  </button>
+                </div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
     </motion.div>
   )
