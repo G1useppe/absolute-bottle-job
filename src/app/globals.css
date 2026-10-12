@@ -1,3 +1,78 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+:root {
+  --bg-canvas: #f6f1e6;
+  --bg-card: #fffdf9;
+  --bg-recessed: #eae2d3;
+  --text-main: #1c241b;
+  --text-muted: #5a6558;
+  --border-ink: #1c241b;
+  --shadow-ink: #1c241b;
+  --accent-terracotta: #e04f33;
+  --accent-lime: #c8d63e;
+  --dot-color: rgba(28, 36, 27, 0.12);
+}
+
+html.dark {
+  --bg-canvas: #182019;
+  --bg-card: #232e25;
+  --bg-recessed: #121813;
+  --text-main: #f4efe6;
+  --text-muted: #9eb098;
+  --border-ink: #435646;
+  --shadow-ink: #0c110d;
+  --accent-terracotta: #f26444;
+  --accent-lime: #d4e44a;
+  --dot-color: rgba(244, 239, 230, 0.08);
+}
+
+body {
+  background-color: var(--bg-canvas);
+  color: var(--text-main);
+  background-image: radial-gradient(var(--dot-color) 1.25px, transparent 1.25px);
+  background-size: 22px 22px;
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+@layer components {
+  .theme-card {
+    background-color: var(--bg-card);
+    color: var(--text-main);
+    border: 2px solid var(--border-ink);
+    box-shadow: 4px 4px 0px 0px var(--shadow-ink);
+  }
+
+  .theme-recessed {
+    background-color: var(--bg-recessed);
+    color: var(--text-main);
+    border: 2px solid var(--border-ink);
+  }
+
+  .theme-input {
+    background-color: var(--bg-canvas);
+    color: var(--text-main);
+    border: 2px solid var(--border-ink);
+  }
+
+  .theme-input::placeholder {
+    color: var(--text-muted);
+  }
+
+  .retro-btn {
+    border: 2px solid var(--border-ink);
+    box-shadow: 3px 3px 0px 0px var(--shadow-ink);
+    transition: transform 0.1s ease, box-shadow 0.1s ease;
+  }
+
+  .retro-btn:hover:not(:disabled) {
+    transform: translate(-1px, -1px);
+    box-shadow: 4px 4px 0px 0px var(--shadow-ink);
+  }
+
+  .retro-btn:active:not(:disabled) {
+    transform: translate(2px, 2px);
+    box-shadow: 1px 1px 0px 0px var(--shadow-ink);
+  }
+}
