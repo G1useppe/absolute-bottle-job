@@ -1,18 +1,28 @@
 'use server'
 
 import { db } from '@/lib/db'
+import { isValidGI } from '@/lib/gis'
 import { revalidatePath } from 'next/cache'
 
 export async function addQuickBottle(formData: FormData) {
   const rawLocation = (formData.get('location') as string) || 'Unassigned'
   const cleanLocation = rawLocation.trim().toUpperCase().replace(/^RACK\s+/i, '')
 
+  const rawName = (formData.get('name') as string)?.trim()
+  const cleanName = rawName && rawName.length > 0 ? rawName : null
+
+  const submittedGi = (formData.get('gi') as string)?.trim()
+  if (!submittedGi || !isValidGI(submittedGi)) {
+    throw new Error('Please select a valid Geographical Indication (GI) from the list.')
+  }
+
   await db.wine.create({
     data: {
-      winery: formData.get('winery') as string,
-      name: formData.get('name') as string,
-      grapeVariety: formData.get('grapeVariety') as string,
-      styleCategory: (formData.get('styleCategory') as string) || 'Classic',
+      winery: (formData.get('winery') as string).trim(),
+      name: cleanName,
+      gi: submittedGi,
+      grapeVariety: (formData.get('grapeVariety') as string).trim(),
+      styleCategory: (formData.get('styleCategory') as string)?.trim() || 'Classic',
       vintage: Number(formData.get('vintage')) || null,
       quantity: Number(formData.get('quantity')) || 1,
       color: formData.get('color') as string,
@@ -51,7 +61,6 @@ export async function addStandardBox() {
   const boxCount = units.filter((u) => !u.isPermanent).length + 1
   const uniqueSuffix = Date.now().toString().slice(-3)
 
-  // Find the lowest unused Box number (e.g. BOX1, BOX2...)
   let boxNum = boxCount
   while (units.some((u) => u.prefix === `BOX${boxNum}`)) {
     boxNum++
@@ -86,7 +95,6 @@ export async function deleteStorageUnit(id: number) {
   const unit = await db.storageUnit.findUnique({ where: { id } })
   if (!unit || unit.isPermanent) return
 
-  // Unassign any bottles currently sitting in this box before deleting it
   await db.wine.updateMany({
     where: {
       location: {
