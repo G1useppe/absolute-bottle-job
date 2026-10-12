@@ -25,6 +25,10 @@ export default async function ArchivePage() {
     wineId: log.wineId,
     previousSlot: log.previousSlot,
     poppedAt: log.poppedAt.toISOString(),
+    rating: log.rating,
+    tastingNotes: log.tastingNotes,
+    buyAgain: log.buyAgain,
+    pricePaid: log.pricePaid,
     wine: log.wine,
   }))
 
@@ -46,7 +50,7 @@ export default async function ArchivePage() {
         </h2>
         <p className="text-xs opacity-75 font-medium mt-1">
           Every bottle opened from your cellar, stamped with the date it was
-          popped and the rack slot it came from.
+          popped, tasting notes, Re-Buy verdict, and original rack coordinate.
         </p>
       </div>
 
