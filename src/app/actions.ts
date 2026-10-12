@@ -12,6 +12,8 @@ export type WineUpdatePayload = {
   grapeVariety: string
   styleCategory: string
   vintage: number | null
+  drinkFrom: number | null
+  drinkUntil: number | null
   quantity: number
   location: string | null
   color: string
@@ -47,13 +49,14 @@ export async function addQuickBottle(formData: FormData) {
   const styleCategory =
     (formData.get('styleCategory') as string)?.trim() || 'Classic'
   const vintage = Number(formData.get('vintage')) || null
+  const drinkFrom = Number(formData.get('drinkFrom')) || null
+  const drinkUntil = Number(formData.get('drinkUntil')) || null
   const quantity = Math.max(1, Number(formData.get('quantity')) || 1)
   const color = formData.get('color') as string
 
   const rawLocation = (formData.get('location') as string) || ''
   let requestedSlots = parseSlotList(rawLocation)
 
-  // Collect all currently occupied slots across active bottles
   const activeWines = await db.wine.findMany({
     where: { quantity: { gt: 0 } },
   })
@@ -62,8 +65,6 @@ export async function addQuickBottle(formData: FormData) {
     parseSlotList(w.location).forEach((s) => occupiedSlots.add(s))
   })
 
-  // If user entered 1 starting slot (e.g. "A1" or "BOX1-A1") and quantity > 1,
-  // auto-fan across the next open slots in that storage unit
   if (requestedSlots.length === 1 && quantity > 1) {
     const startSlot = requestedSlots[0]
     const match = startSlot.match(/^(?:([A-Z0-9]+)-)?([A-Z])(\d+)$/)
@@ -107,13 +108,11 @@ export async function addQuickBottle(formData: FormData) {
       }
     }
   } else if (requestedSlots.length > 0) {
-    // Filter out any slots already occupied by another bottle
     requestedSlots = requestedSlots
       .filter((s) => !occupiedSlots.has(s))
       .slice(0, quantity)
   }
 
-  // Check if an identical wine already exists in the cellar to merge quantities & slots
   const existingMatches = await db.wine.findMany({
     where: {
       gi: submittedGi,
@@ -143,6 +142,8 @@ export async function addQuickBottle(formData: FormData) {
       where: { id: existingDuplicate.id },
       data: {
         quantity: newTotalQty,
+        drinkFrom: drinkFrom ?? existingDuplicate.drinkFrom,
+        drinkUntil: drinkUntil ?? existingDuplicate.drinkUntil,
         location: formatSlotList(mergedSlots, newTotalQty),
       },
     })
@@ -155,6 +156,8 @@ export async function addQuickBottle(formData: FormData) {
         grapeVariety,
         styleCategory,
         vintage,
+        drinkFrom,
+        drinkUntil,
         quantity,
         color,
         location: formatSlotList(requestedSlots, quantity),
@@ -193,6 +196,8 @@ export async function saveBulkWineEdits(updates: WineUpdatePayload[]) {
         grapeVariety: item.grapeVariety.trim() || 'Blend',
         styleCategory: item.styleCategory.trim() || 'Classic',
         vintage: item.vintage ? Number(item.vintage) : null,
+        drinkFrom: item.drinkFrom ? Number(item.drinkFrom) : null,
+        drinkUntil: item.drinkUntil ? Number(item.drinkUntil) : null,
         quantity: cleanQty,
         location: formatSlotList(parsedSlots, cleanQty),
         color: item.color,
@@ -228,7 +233,6 @@ export async function popCork(id: number, specificSlot?: string) {
     poppedSlot = normalizedTarget
     remainingSlots = remainingSlots.filter((s) => s !== normalizedTarget)
   } else if (remainingSlots.length > 0) {
-    // If popped from the general card and all bottles are slotted, pop the last slot
     if (wine.quantity <= remainingSlots.length) {
       poppedSlot = remainingSlots[remainingSlots.length - 1]
       remainingSlots = remainingSlots.slice(0, -1)
@@ -386,7 +390,7 @@ export async function moveBottle(
   revalidatePath('/')
 }
 
-export async function addStandardBox() {
+export async function addStandardBox(rows: number = 4, cols: number = 3) {
   const units = await db.storageUnit.findMany()
   const boxCount = units.filter((u) => !u.isPermanent).length + 1
   const uniqueSuffix = Date.now().toString().slice(-3)
@@ -396,12 +400,15 @@ export async function addStandardBox() {
     boxNum++
   }
 
+  const validRows = Math.min(Math.max(Number(rows) || 4, 1), 20)
+  const validCols = Math.min(Math.max(Number(cols) || 3, 1), 20)
+
   await db.storageUnit.create({
     data: {
-      name: `Box ${boxNum}`,
+      name: `Box ${boxNum} (${validRows}×${validCols})`,
       prefix: `BOX${boxNum}` || `BOX${uniqueSuffix}`,
-      rows: 4,
-      cols: 3,
+      rows: validRows,
+      cols: validCols,
       isPermanent: false,
     },
   })
