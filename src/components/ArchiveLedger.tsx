@@ -6,7 +6,6 @@ import {
   RotateCcw,
   Search,
   MapPin,
-  Globe2,
   Calendar,
   Archive,
   ThumbsUp,
@@ -21,6 +20,7 @@ import {
   updatePopLogTicket,
 } from '@/app/actions'
 import { normalizeGiSearch } from '@/lib/gis'
+import { formatWineDisplay } from '@/lib/wineDisplay'
 
 type WineItem = {
   id: number
@@ -91,7 +91,6 @@ export default function ArchiveLedger({
     'ALL'
   )
 
-  // Inline Tasting Ticket editor state
   const [editingLogId, setEditingLogId] = useState<number | null>(null)
   const [editBuyAgain, setEditBuyAgain] = useState<'REBUY' | 'PASS' | null>(
     null
@@ -152,7 +151,6 @@ export default function ArchiveLedger({
 
   return (
     <section>
-      {/* Filter & Search Bar */}
       <div className="mb-8 theme-card rounded-3xl p-5 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4">
         <div className="flex flex-wrap items-center gap-2">
           {['ALL', 'Red', 'White', 'Rosé', 'Orange', 'Sparkling'].map((col) => (
@@ -218,7 +216,6 @@ export default function ArchiveLedger({
         </div>
       </div>
 
-      {/* Popped Corks Ledger */}
       {filteredLogs.length === 0 && unloggedEmptyWines.length === 0 ? (
         <div className="text-center py-16 theme-card rounded-3xl">
           <Archive size={28} className="mx-auto mb-3 opacity-50" />
@@ -238,11 +235,7 @@ export default function ArchiveLedger({
           {filteredLogs.map((entry) => {
             const wine = entry.wine
             const theme = badgeStyles[wine.color] || badgeStyles.Red
-            const hasCuvee = Boolean(wine.name && wine.name.trim().length > 0)
-            const eyebrowText = hasCuvee
-              ? `${wine.winery} • ${wine.vintage || 'NV'}`
-              : `${wine.gi} • ${wine.vintage || 'NV'}`
-            const headlineText = hasCuvee ? wine.name : wine.winery
+            const display = formatWineDisplay(wine)
             const isEditing = editingLogId === entry.id
 
             return (
@@ -258,7 +251,6 @@ export default function ArchiveLedger({
 
                 <div className="p-5 flex-1 flex flex-col justify-between">
                   <div>
-                    {/* Top Row: Style Badge + Verdict Stamp + Date */}
                     <div className="flex justify-between items-start gap-2">
                       <div className="flex flex-wrap items-center gap-1.5">
                         <span
@@ -296,27 +288,35 @@ export default function ArchiveLedger({
                       </span>
                     </div>
 
-                    <div className="mt-3">
+                    <div className="mt-3.5">
                       <p
                         style={{ fontFamily: 'var(--font-mono)' }}
-                        className="text-xs uppercase tracking-wider opacity-75 font-bold"
+                        className="text-xs uppercase tracking-wider text-[#D4E44A] font-bold"
                       >
-                        {eyebrowText}
+                        {display.eyebrow}
                       </p>
                       <h3
                         style={{ fontFamily: 'var(--font-display)' }}
                         className="text-2xl font-black mt-0.5 leading-tight"
                       >
-                        {headlineText}
+                        {display.producerHeadline}
                       </h3>
+                      {display.cuveeSubheadline && (
+                        <p
+                          style={{ fontFamily: 'var(--font-display)' }}
+                          className="text-base italic font-bold opacity-85 mt-0.5 leading-snug"
+                        >
+                          {display.cuveeSubheadline}
+                        </p>
+                      )}
                     </div>
 
-                    <div className="mt-3 flex flex-wrap gap-1.5">
-                      <span className="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-0.5 rounded-md bg-[#D4E44A]/30 border border-[var(--border-ink)]">
-                        <Globe2 size={12} /> {wine.gi}
+                    <div className="mt-3.5 flex flex-wrap gap-1.5">
+                      <span className="text-xs font-bold px-2.5 py-0.5 rounded-md theme-recessed">
+                        {display.grapePill}
                       </span>
-                      <span className="text-xs font-semibold px-2.5 py-0.5 rounded-md theme-recessed">
-                        {wine.grapeVariety}
+                      <span className="text-xs font-medium px-2.5 py-0.5 rounded-md theme-recessed opacity-80">
+                        {display.stylePill}
                       </span>
                       {entry.rating && (
                         <span
@@ -337,14 +337,12 @@ export default function ArchiveLedger({
                         )}
                     </div>
 
-                    {/* Tasting Note Block */}
                     {entry.tastingNotes && !isEditing && (
                       <div className="mt-3 p-3 rounded-xl theme-recessed text-xs font-medium italic">
                         &ldquo;{entry.tastingNotes}&rdquo;
                       </div>
                     )}
 
-                    {/* Inline Tasting Ticket Editor */}
                     {isEditing && (
                       <div className="mt-3 p-3.5 rounded-2xl theme-recessed space-y-2.5">
                         <div className="flex items-center justify-between">
@@ -480,7 +478,6 @@ export default function ArchiveLedger({
         </div>
       )}
 
-      {/* Fallback section for any 0-qty bottles zeroed out manually via Spreadsheet */}
       {unloggedEmptyWines.length > 0 && (
         <div className="mt-12">
           <h3
@@ -490,35 +487,41 @@ export default function ArchiveLedger({
             Finished Bottles (Zeroed via Spreadsheet)
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            {unloggedEmptyWines.map((wine) => (
-              <div
-                key={wine.id}
-                className="theme-card rounded-2xl p-4 flex items-center justify-between gap-3"
-              >
-                <div>
-                  <p
-                    style={{ fontFamily: 'var(--font-mono)' }}
-                    className="text-[11px] uppercase font-bold opacity-70"
-                  >
-                    {wine.gi} • {wine.vintage || 'NV'}
-                  </p>
-                  <p
-                    style={{ fontFamily: 'var(--font-display)' }}
-                    className="font-black text-lg"
-                  >
-                    {wine.name ? `${wine.winery} ${wine.name}` : wine.winery}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => unpopCork(wine.id)}
-                  className="retro-btn flex items-center gap-1 rounded-xl bg-[#C8D63E] text-[#1C241B] px-3 py-1.5 text-xs font-bold cursor-pointer shrink-0"
+            {unloggedEmptyWines.map((wine) => {
+              const display = formatWineDisplay(wine)
+              return (
+                <div
+                  key={wine.id}
+                  className="theme-card rounded-2xl p-4 flex items-center justify-between gap-3"
                 >
-                  <RotateCcw size={13} />
-                  Restore (+1)
-                </button>
-              </div>
-            ))}
+                  <div>
+                    <p
+                      style={{ fontFamily: 'var(--font-mono)' }}
+                      className="text-[11px] uppercase font-bold opacity-70"
+                    >
+                      {display.eyebrow}
+                    </p>
+                    <p
+                      style={{ fontFamily: 'var(--font-display)' }}
+                      className="font-black text-lg"
+                    >
+                      {display.producerHeadline}
+                      {display.cuveeSubheadline
+                        ? ` — ${display.cuveeSubheadline}`
+                        : ''}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => unpopCork(wine.id)}
+                    className="retro-btn flex items-center gap-1 rounded-xl bg-[#C8D63E] text-[#1C241B] px-3 py-1.5 text-xs font-bold cursor-pointer shrink-0"
+                  >
+                    <RotateCcw size={13} />
+                    Restore (+1)
+                  </button>
+                </div>
+              )
+            })}
           </div>
         </div>
       )}
