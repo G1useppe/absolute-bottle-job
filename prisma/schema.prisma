@@ -19,3 +19,12 @@ model Wine {
   color         String
   dateAdded     DateTime @default(now())
 }
+
+model StorageUnit {
+  id          Int     @id @default(autoincrement())
+  name        String  // e.g. "Main Rack", "Box 1"
+  prefix      String  @unique // "MAIN" -> A1..E8, "BOX1" -> BOX1-A1..BOX1-D3
+  rows        Int     @default(5)
+  cols        Int     @default(8)
+  isPermanent Boolean @default(false)
+}
