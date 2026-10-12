@@ -12,6 +12,7 @@ import {
   Trash2,
   Check,
   RotateCcw,
+  Clock,
 } from 'lucide-react'
 import {
   popCork,
@@ -21,6 +22,7 @@ import {
   updateStorageUnit,
   deleteStorageUnit,
 } from '@/app/actions'
+import { getMaturityInfo, MaturityStatus } from '@/lib/maturity'
 
 type WineItem = {
   id: number
@@ -30,6 +32,8 @@ type WineItem = {
   grapeVariety: string
   styleCategory: string
   vintage: number | null
+  drinkFrom: number | null
+  drinkUntil: number | null
   quantity: number
   location: string | null
   color: string
@@ -71,6 +75,9 @@ export default function CellarRack({
 }) {
   const [selectedSlot, setSelectedSlot] = useState<string | null>('A1')
   const [editingUnitId, setEditingUnitId] = useState<number | null>(null)
+  const [maturityFilter, setMaturityFilter] = useState<'ALL' | MaturityStatus>(
+    'ALL'
+  )
 
   const activeWines = wines.filter((w) => w.quantity > 0)
 
@@ -88,7 +95,6 @@ export default function CellarRack({
     }
   })
 
-  // Map every individual coordinate in a wine's comma-separated slot list to that wine
   const slotMap = new Map<string, WineItem>()
   activeWines.forEach((wine) => {
     const slots = parseSlots(wine.location)
@@ -98,8 +104,8 @@ export default function CellarRack({
   })
 
   const selectedWine = selectedSlot ? slotMap.get(selectedSlot) : null
+  const selectedMaturity = selectedWine ? getMaturityInfo(selectedWine) : null
 
-  // Wines that still have at least 1 bottle not sitting in a valid grid slot
   const unassignedWines = activeWines
     .map((w) => {
       const validSlottedCount = parseSlots(w.location).filter((loc) =>
@@ -267,6 +273,15 @@ export default function CellarRack({
                             bottle &&
                             selectedWine.id === bottle.id &&
                             !isSelected
+
+                          const bottleMaturity = bottle
+                            ? getMaturityInfo(bottle)
+                            : null
+                          const isDimmedByRadar =
+                            maturityFilter !== 'ALL' &&
+                            (!bottleMaturity ||
+                              bottleMaturity.status !== maturityFilter)
+
                           const capsuleClass = bottle
                             ? capsuleColors[bottle.color] || capsuleColors.Red
                             : ''
@@ -283,9 +298,9 @@ export default function CellarRack({
                                 bottle
                                   ? `border-2 border-[#1C241B] shadow-[2px_2px_0px_0px_#1C241B] ${capsuleClass}`
                                   : 'theme-input border-dashed opacity-75 hover:opacity-100'
-                              } ${
+                              } ${isDimmedByRadar ? 'opacity-20 scale-90' : ''} ${
                                 isSelected
-                                  ? 'ring-3 ring-[#E04F33] ring-offset-2 ring-offset-[var(--bg-recessed)] scale-105 opacity-100'
+                                  ? 'ring-3 ring-[#E04F33] ring-offset-2 ring-offset-[var(--bg-recessed)] scale-105 !opacity-100'
                                   : isSiblingSlot
                                   ? 'ring-2 ring-[#D4E44A] ring-offset-1 ring-offset-[var(--bg-recessed)]'
                                   : ''
@@ -324,7 +339,7 @@ export default function CellarRack({
 
   return (
     <section className="mb-12 theme-card rounded-3xl p-6 md:p-8">
-      <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
+      <div className="flex flex-wrap items-center justify-between gap-4 mb-5">
         <div>
           <h2
             style={{ fontFamily: 'var(--font-display)' }}
@@ -333,28 +348,74 @@ export default function CellarRack({
             The Rack & Box Matrix
           </h2>
           <p className="text-xs opacity-75 font-medium mt-0.5">
-            Tap any wax seal to inspect a bottle (matching case bottles highlight in lime), or tap an empty slot to stash
+            Tap any wax seal to inspect a bottle, filter by Drinking Window Radar, or add a 2×3 or 4×3 box
           </p>
+        </div>
+
+        {/* Box Spawners: 2x3 (6-Pack) and 4x3 (12-Pack) */}
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => addStandardBox(2, 3)}
+            className="retro-btn flex items-center gap-1.5 px-3 py-2 rounded-xl theme-recessed text-xs font-bold cursor-pointer"
+          >
+            <PackagePlus size={15} />
+            + Add 2×3 Box
+          </button>
+
+          <button
+            type="button"
+            onClick={() => addStandardBox(4, 3)}
+            className="retro-btn flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#C8D63E] text-[#1C241B] text-xs font-bold cursor-pointer"
+          >
+            <PackagePlus size={15} />
+            + Add 4×3 Box
+          </button>
+        </div>
+      </div>
+
+      {/* Maturity Radar Filter Bar + Color Legend */}
+      <div className="mb-6 p-3.5 rounded-2xl theme-recessed flex flex-wrap items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <span
+            style={{ fontFamily: 'var(--font-mono)' }}
+            className="inline-flex items-center gap-1 text-[11px] font-bold uppercase opacity-75 mr-1"
+          >
+            <Clock size={13} /> Maturity Radar:
+          </span>
+          {(
+            [
+              { id: 'ALL', label: 'All Slots' },
+              { id: 'IN_WINDOW', label: 'In Window' },
+              { id: 'DRINK_SOON', label: 'Drink Soon' },
+              { id: 'HOLD', label: 'Hold / Cellaring' },
+              { id: 'PAST_PEAK', label: 'Past Peak' },
+            ] as const
+          ).map((pill) => (
+            <button
+              key={pill.id}
+              type="button"
+              onClick={() => setMaturityFilter(pill.id)}
+              className={`px-3 py-1 rounded-lg text-xs font-bold border border-[#1C241B] transition-all cursor-pointer ${
+                maturityFilter === pill.id
+                  ? 'bg-[#1C241B] text-[#D4E44A]'
+                  : 'theme-card opacity-75 hover:opacity-100'
+              }`}
+            >
+              {pill.label}
+            </button>
+          ))}
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
           {Object.keys(capsuleColors).map((color) => (
             <span key={color} className="flex items-center gap-1.5 text-xs font-bold">
               <span
-                className={`w-3.5 h-3.5 rounded-full border-2 border-[#1C241B] ${capsuleColors[color]}`}
+                className={`w-3 h-3 rounded-full border border-[#1C241B] ${capsuleColors[color]}`}
               />
               {color}
             </span>
           ))}
-
-          <button
-            type="button"
-            onClick={() => addStandardBox()}
-            className="retro-btn flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#C8D63E] text-[#1C241B] text-xs font-bold cursor-pointer ml-2"
-          >
-            <PackagePlus size={15} />
-            + Add 4×3 Box
-          </button>
         </div>
       </div>
 
@@ -376,7 +437,7 @@ export default function CellarRack({
             exit={{ opacity: 0, y: -6 }}
             className="mt-6 rounded-2xl theme-recessed p-4 flex flex-col md:flex-row items-start md:items-center justify-between gap-4"
           >
-            {selectedWine ? (
+            {selectedWine && selectedMaturity ? (
               <>
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
@@ -388,18 +449,16 @@ export default function CellarRack({
                     </span>
                     <span
                       style={{ fontFamily: 'var(--font-mono)' }}
+                      className={`px-2 py-0.5 rounded-md border border-[#1C241B] text-[11px] font-bold ${selectedMaturity.badgeClass}`}
+                    >
+                      {selectedMaturity.label}
+                    </span>
+                    <span
+                      style={{ fontFamily: 'var(--font-mono)' }}
                       className="text-xs uppercase font-bold opacity-75"
                     >
                       {selectedWine.gi} • {selectedWine.vintage || 'NV'}
                     </span>
-                    {selectedWine.quantity > 1 && (
-                      <span
-                        style={{ fontFamily: 'var(--font-mono)' }}
-                        className="text-[11px] font-bold px-2 py-0.5 rounded bg-[#D4E44A]/30 border border-[var(--border-ink)]"
-                      >
-                        Slots: {selectedWine.location}
-                      </span>
-                    )}
                   </div>
                   <h3
                     style={{ fontFamily: 'var(--font-display)' }}
