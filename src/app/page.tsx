@@ -24,7 +24,7 @@ export default async function CellarDashboard() {
     })
     await db.storageUnit.create({
       data: {
-        name: 'Box 1',
+        name: 'Box 1 (4×3)',
         prefix: 'BOX1',
         rows: 4,
         cols: 3,
@@ -70,7 +70,7 @@ export default async function CellarDashboard() {
             style={{ fontFamily: 'var(--font-mono)' }}
             className="text-[11px] font-bold uppercase opacity-65"
           >
-            Multi-bottle tip: Set Qty &gt; 1 with a starting slot (e.g. A1 or BOX1-A1) to auto-fill consecutive slots
+            Leave Drink Window blank to auto-estimate from GI &amp; Vintage
           </span>
         </div>
 
@@ -109,19 +109,37 @@ export default async function CellarDashboard() {
             />
             <input
               name="location"
-              placeholder="Start Slot (A1 or A1, A2)"
+              placeholder="Start Slot (A1 / BOX1-A1)"
               className="theme-input p-2.5 rounded-xl text-sm font-semibold"
             />
           </div>
 
-          <div className="flex gap-2 sm:col-span-2 md:col-span-2">
+          {/* Optional Drinking Window Years */}
+          <div className="grid grid-cols-2 gap-2">
+            <input
+              name="drinkFrom"
+              type="number"
+              placeholder="Drink From (Auto)"
+              className="theme-input p-2.5 rounded-xl text-sm font-semibold"
+              title="Optional: Year to start drinking (auto-calculated if blank)"
+            />
+            <input
+              name="drinkUntil"
+              type="number"
+              placeholder="Drink Until (Auto)"
+              className="theme-input p-2.5 rounded-xl text-sm font-semibold"
+              title="Optional: Peak maturity end year (auto-calculated if blank)"
+            />
+          </div>
+
+          <div className="flex gap-2">
             <input
               name="quantity"
               type="number"
               defaultValue={1}
               min={1}
               max={48}
-              className="w-24 theme-input p-2.5 rounded-xl text-sm font-bold text-center"
+              className="w-20 theme-input p-2.5 rounded-xl text-sm font-bold text-center"
               title="Number of bottles to stash"
             />
             <select
