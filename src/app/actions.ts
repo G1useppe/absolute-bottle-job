@@ -5,7 +5,6 @@ import { revalidatePath } from 'next/cache'
 
 export async function addQuickBottle(formData: FormData) {
   const rawLocation = (formData.get('location') as string) || 'Unassigned'
-  // Normalize coordinates like "a1" or "Rack A1" -> "A1"
   const cleanLocation = rawLocation.trim().toUpperCase().replace(/^RACK\s+/i, '')
 
   await db.wine.create({
@@ -33,7 +32,6 @@ export async function popCork(id: number) {
     where: { id },
     data: {
       quantity: newQty,
-      // Free up the rack slot automatically when the last bottle is finished
       location: newQty === 0 ? 'Finished' : wine.location,
     },
   })
@@ -45,5 +43,59 @@ export async function moveBottle(id: number, newLocation: string) {
     where: { id },
     data: { location: newLocation },
   })
+  revalidatePath('/')
+}
+
+export async function addStandardBox() {
+  const units = await db.storageUnit.findMany()
+  const boxCount = units.filter((u) => !u.isPermanent).length + 1
+  const uniqueSuffix = Date.now().toString().slice(-3)
+
+  // Find the lowest unused Box number (e.g. BOX1, BOX2...)
+  let boxNum = boxCount
+  while (units.some((u) => u.prefix === `BOX${boxNum}`)) {
+    boxNum++
+  }
+
+  await db.storageUnit.create({
+    data: {
+      name: `Box ${boxNum}`,
+      prefix: `BOX${boxNum}` || `BOX${uniqueSuffix}`,
+      rows: 4,
+      cols: 3,
+      isPermanent: false,
+    },
+  })
+  revalidatePath('/')
+}
+
+export async function updateStorageUnit(formData: FormData) {
+  const id = Number(formData.get('id'))
+  const name = (formData.get('name') as string)?.trim() || 'Storage Unit'
+  const rows = Math.min(Math.max(Number(formData.get('rows')) || 4, 1), 20)
+  const cols = Math.min(Math.max(Number(formData.get('cols')) || 3, 1), 20)
+
+  await db.storageUnit.update({
+    where: { id },
+    data: { name, rows, cols },
+  })
+  revalidatePath('/')
+}
+
+export async function deleteStorageUnit(id: number) {
+  const unit = await db.storageUnit.findUnique({ where: { id } })
+  if (!unit || unit.isPermanent) return
+
+  // Unassign any bottles currently sitting in this box before deleting it
+  await db.wine.updateMany({
+    where: {
+      location: {
+        startsWith: `${unit.prefix}-`,
+      },
+    },
+    data: { location: 'Unassigned' },
+  })
+
+  await db.storageUnit.delete({ where: { id } })
   revalidatePath('/')
 }
