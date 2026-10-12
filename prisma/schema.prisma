@@ -1,0 +1,21 @@
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model Wine {
+  id            Int      @id @default(autoincrement())
+  winery        String
+  name          String
+  grapeVariety  String
+  styleCategory String
+  vintage       Int?
+  quantity      Int      @default(1)
+  location      String?
+  color         String
+  dateAdded     DateTime @default(now())
+}
