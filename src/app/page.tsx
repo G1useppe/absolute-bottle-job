@@ -90,7 +90,7 @@ export default async function CellarDashboard() {
             className="theme-input p-2.5 rounded-xl text-sm font-bold"
           >
             <option value="" disabled>
-              🌍 Select Official GI (Required)...
+              Select Official GI (Required)...
             </option>
             {WINE_GI_GROUPS.map((group) => (
               <optgroup key={group.regionGroup} label={group.regionGroup}>
@@ -111,7 +111,7 @@ export default async function CellarDashboard() {
           />
           <input
             name="styleCategory"
-            placeholder="Vibe (e.g. Structured, Earthy)"
+            placeholder="Style (e.g. Structured, Earthy)"
             className="theme-input p-2.5 rounded-xl text-sm font-semibold"
           />
           <div className="grid grid-cols-2 gap-2">
@@ -141,11 +141,11 @@ export default async function CellarDashboard() {
               name="color"
               className="flex-1 theme-input p-2.5 rounded-xl text-sm font-bold"
             >
-              <option value="Red">🍒 Red</option>
-              <option value="White">🍋 White</option>
-              <option value="Rosé">🌸 Rosé</option>
-              <option value="Orange">🍊 Orange</option>
-              <option value="Sparkling">✨ Fizz</option>
+              <option value="Red">Red</option>
+              <option value="White">White</option>
+              <option value="Rosé">Rosé</option>
+              <option value="Orange">Orange</option>
+              <option value="Sparkling">Sparkling</option>
             </select>
           </div>
 
