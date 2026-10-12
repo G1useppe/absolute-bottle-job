@@ -13,6 +13,8 @@ import {
   Check,
   RotateCcw,
   Clock,
+  ThumbsUp,
+  ThumbsDown,
 } from 'lucide-react'
 import {
   popCork,
@@ -78,6 +80,13 @@ export default function CellarRack({
   const [maturityFilter, setMaturityFilter] = useState<'ALL' | MaturityStatus>(
     'ALL'
   )
+
+  // Tasting ticket state for the Rack Inspector
+  const [showSlotTicket, setShowSlotTicket] = useState(false)
+  const [buyAgain, setBuyAgain] = useState<'REBUY' | 'PASS' | null>('REBUY')
+  const [rating, setRating] = useState('')
+  const [pricePaid, setPricePaid] = useState('')
+  const [tastingNotes, setTastingNotes] = useState('')
 
   const activeWines = wines.filter((w) => w.quantity > 0)
 
@@ -292,7 +301,10 @@ export default function CellarRack({
                               type="button"
                               whileHover={{ scale: 1.06 }}
                               whileTap={{ scale: 0.94 }}
-                              onClick={() => setSelectedSlot(fullCoord)}
+                              onClick={() => {
+                                setSelectedSlot(fullCoord)
+                                setShowSlotTicket(false)
+                              }}
                               style={{ fontFamily: 'var(--font-mono)' }}
                               className={`relative aspect-square max-w-[64px] w-full mx-auto rounded-full flex flex-col items-center justify-center transition-all cursor-pointer ${
                                 bottle
@@ -345,14 +357,13 @@ export default function CellarRack({
             style={{ fontFamily: 'var(--font-display)' }}
             className="text-2xl font-black"
           >
-            The Rack & Box Matrix
+            The Rack &amp; Box Matrix
           </h2>
           <p className="text-xs opacity-75 font-medium mt-0.5">
             Tap any wax seal to inspect a bottle, filter by Drinking Window Radar, or add a 2×3 or 4×3 box
           </p>
         </div>
 
-        {/* Box Spawners: 2x3 (6-Pack) and 4x3 (12-Pack) */}
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
@@ -374,7 +385,7 @@ export default function CellarRack({
         </div>
       </div>
 
-      {/* Maturity Radar Filter Bar + Color Legend */}
+      {/* Maturity Radar Filter Bar */}
       <div className="mb-6 p-3.5 rounded-2xl theme-recessed flex flex-wrap items-center justify-between gap-4">
         <div className="flex flex-wrap items-center gap-2">
           <span
@@ -435,128 +446,19 @@ export default function CellarRack({
             initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
-            className="mt-6 rounded-2xl theme-recessed p-4 flex flex-col md:flex-row items-start md:items-center justify-between gap-4"
+            className="mt-6 rounded-2xl theme-recessed p-4 space-y-4"
           >
             {selectedWine && selectedMaturity ? (
               <>
-                <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span
-                      style={{ fontFamily: 'var(--font-mono)' }}
-                      className="px-2.5 py-0.5 rounded-md bg-[#1C241B] text-[#D4E44A] text-xs font-bold"
-                    >
-                      SLOT {selectedSlot}
-                    </span>
-                    <span
-                      style={{ fontFamily: 'var(--font-mono)' }}
-                      className={`px-2 py-0.5 rounded-md border border-[#1C241B] text-[11px] font-bold ${selectedMaturity.badgeClass}`}
-                    >
-                      {selectedMaturity.label}
-                    </span>
-                    <span
-                      style={{ fontFamily: 'var(--font-mono)' }}
-                      className="text-xs uppercase font-bold opacity-75"
-                    >
-                      {selectedWine.gi} • {selectedWine.vintage || 'NV'}
-                    </span>
-                  </div>
-                  <h3
-                    style={{ fontFamily: 'var(--font-display)' }}
-                    className="text-xl font-black mt-1"
-                  >
-                    {selectedWine.name
-                      ? `${selectedWine.winery} ${selectedWine.name}`
-                      : selectedWine.winery}{' '}
-                    <span
-                      style={{ fontFamily: 'var(--font-sans)' }}
-                      className="text-sm font-semibold opacity-75"
-                    >
-                      — {selectedWine.grapeVariety} ({selectedWine.styleCategory})
-                    </span>
-                  </h3>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2 self-end md:self-center">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      moveBottle(selectedWine.id, 'Unassigned', selectedSlot)
-                    }
-                    className="retro-btn px-3 py-1.5 rounded-xl theme-card text-xs font-bold cursor-pointer"
-                  >
-                    Vacate {selectedSlot}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => unpopCork(selectedWine.id)}
-                    className="retro-btn flex items-center gap-1 px-3 py-1.5 rounded-xl theme-card text-xs font-bold cursor-pointer"
-                  >
-                    <RotateCcw size={13} />
-                    Unpop (+1)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => popCork(selectedWine.id, selectedSlot)}
-                    className="retro-btn flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#E04F33] text-[#FFFDF9] text-xs font-bold cursor-pointer"
-                  >
-                    <WineIcon size={14} />
-                    Pop {selectedSlot} ({selectedWine.quantity} total)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedSlot(null)}
-                    className="p-1.5 opacity-60 hover:opacity-100 cursor-pointer"
-                  >
-                    <X size={16} />
-                  </button>
-                </div>
-              </>
-            ) : (
-              <>
-                <div>
-                  <span
-                    style={{ fontFamily: 'var(--font-mono)' }}
-                    className="px-2.5 py-0.5 rounded-md bg-[#1C241B] text-[#F6F1E6] text-xs font-bold"
-                  >
-                    SLOT {selectedSlot} — OPEN CUBBY
-                  </span>
-                  <p className="text-xs font-medium opacity-80 mt-1.5">
-                    Drop an unslotted bottle into{' '}
-                    <span style={{ fontFamily: 'var(--font-mono)' }} className="font-bold">
-                      {selectedSlot}
-                    </span>{' '}
-                    or stash a new batch starting at this slot:
-                  </p>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2 w-full md:w-auto justify-end">
-                  {unassignedWines.slice(0, 3).map((w) => (
-                    <button
-                      key={w.id}
-                      type="button"
-                      onClick={() => moveBottle(w.id, selectedSlot)}
-                      className="retro-btn flex items-center gap-1.5 px-3 py-1.5 rounded-xl theme-card text-xs font-bold cursor-pointer"
-                    >
-                      Slot {w.name ? `${w.winery} ${w.name}` : w.winery} (
-                      {w.unslottedCount} unslotted)
-                      <ArrowRight size={12} />
-                    </button>
-                  ))}
-
-                  <button
-                    type="button"
-                    onClick={() => prefillQuickAdd(selectedSlot)}
-                    className="retro-btn flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#C8D63E] text-[#1C241B] text-xs font-bold cursor-pointer"
-                  >
-                    <PlusCircle size={14} />
-                    Stash Starting at {selectedSlot}
-                  </button>
-                </div>
-              </>
-            )}
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </section>
-  )
-}
+                <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span
+                        style={{ fontFamily: 'var(--font-mono)' }}
+                        className="px-2.5 py-0.5 rounded-md bg-[#1C241B] text-[#D4E44A] text-xs font-bold"
+                      >
+                        SLOT {selectedSlot}
+                      </span>
+                      <span
+                        style={{ fontFamily: 'var(--font-mono)' }}
+                        className={`px-
