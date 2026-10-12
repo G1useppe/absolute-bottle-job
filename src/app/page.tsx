@@ -6,11 +6,41 @@ import CellarRack from '@/components/CellarRack'
 export const dynamic = 'force-dynamic'
 
 export default async function CellarDashboard() {
+  // Ensure the permanent 5x8 Main Rack exists on first boot
+  let units = await db.storageUnit.findMany({
+    orderBy: { id: 'asc' },
+  })
+
+  if (units.length === 0) {
+    await db.storageUnit.create({
+      data: {
+        name: 'Main Cellar Rack',
+        prefix: 'MAIN',
+        rows: 5,
+        cols: 8,
+        isPermanent: true,
+      },
+    })
+    await db.storageUnit.create({
+      data: {
+        name: 'Box 1',
+        prefix: 'BOX1',
+        rows: 4,
+        cols: 3,
+        isPermanent: false,
+      },
+    })
+    units = await db.storageUnit.findMany({
+      orderBy: { id: 'asc' },
+    })
+  }
+
   const wines = await db.wine.findMany({
     orderBy: { dateAdded: 'desc' },
   })
 
   const totalBottles = wines.reduce((sum, w) => sum + w.quantity, 0)
+  const totalCapacity = units.reduce((sum, u) => sum + u.rows * u.cols, 0)
 
   return (
     <main className="min-h-screen bg-zinc-950 text-zinc-100 p-6 md:p-10 max-w-6xl mx-auto">
@@ -19,7 +49,9 @@ export default async function CellarDashboard() {
           Absolute Bottle Job
         </h1>
         <p className="text-zinc-400 mt-1">
-          {totalBottles} {totalBottles === 1 ? 'bottle' : 'bottles'} currently resting in the rack
+          {totalBottles} {totalBottles === 1 ? 'bottle' : 'bottles'} resting across{' '}
+          {totalCapacity} total slots ({units.length}{' '}
+          {units.length === 1 ? 'unit' : 'units'})
         </p>
       </header>
 
@@ -54,7 +86,7 @@ export default async function CellarDashboard() {
         />
         <input
           name="location"
-          placeholder="Slot (e.g. A1, B4)"
+          placeholder="Slot (e.g. A1 or BOX1-A1)"
           className="bg-zinc-950 p-2.5 rounded-xl border border-zinc-800 text-sm text-white"
         />
         <input
@@ -89,13 +121,13 @@ export default async function CellarDashboard() {
         </button>
       </form>
 
-      {/* Interactive 2D Wine Rack */}
-      <CellarRack wines={wines} />
+      {/* Interactive 5x8 Rack + Dynamic 4x3 Boxes */}
+      <CellarRack wines={wines} units={units} />
 
       {/* Wine Card Grid */}
       {wines.length === 0 ? (
         <div className="text-center py-16 border border-dashed border-zinc-800 rounded-2xl text-zinc-500">
-          Cellar is currently dry. Click any slot in the rack above to stash your first bottle!
+          Cellar is currently dry. Click any slot in the rack or boxes above to stash your first bottle!
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
