@@ -10,8 +10,8 @@ generator client {
 model Wine {
   id            Int      @id @default(autoincrement())
   winery        String
-  name          String?  // Optional for Old World / Estate wines (e.g. Château Meyney)
-  gi            String   @default("Hunter Valley") // Enforced Geographical Indication
+  name          String?
+  gi            String   @default("Hunter Valley")
   grapeVariety  String
   styleCategory String
   vintage       Int?
@@ -19,6 +19,15 @@ model Wine {
   location      String?
   color         String
   dateAdded     DateTime @default(now())
+  popLogs       PopLog[]
+}
+
+model PopLog {
+  id           Int      @id @default(autoincrement())
+  wineId       Int
+  wine         Wine     @relation(fields: [wineId], references: [id], onDelete: Cascade)
+  previousSlot String?
+  poppedAt     DateTime @default(now())
 }
 
 model StorageUnit {
