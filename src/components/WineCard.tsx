@@ -1,8 +1,9 @@
 'use client'
 
 import { motion } from 'framer-motion'
-import { Wine as WineIcon, MapPin, Globe2, RotateCcw } from 'lucide-react'
+import { Wine as WineIcon, MapPin, Globe2, RotateCcw, Clock } from 'lucide-react'
 import { popCork, unpopCork } from '@/app/actions'
+import { getMaturityInfo } from '@/lib/maturity'
 
 type WineProps = {
   id: number
@@ -12,6 +13,8 @@ type WineProps = {
   grapeVariety: string
   styleCategory: string
   vintage: number | null
+  drinkFrom?: number | null
+  drinkUntil?: number | null
   quantity: number
   location: string | null
   color: string
@@ -50,6 +53,7 @@ const badgeStyles: Record<
 
 export default function WineCard({ wine }: { wine: WineProps }) {
   const theme = badgeStyles[wine.color] || badgeStyles.Red
+  const maturity = getMaturityInfo(wine)
   const hasCuvee = Boolean(wine.name && wine.name.trim().length > 0)
 
   const eyebrowText = hasCuvee
@@ -80,16 +84,27 @@ export default function WineCard({ wine }: { wine: WineProps }) {
       <div className="p-5 flex-1 flex flex-col justify-between">
         <div>
           <div className="flex justify-between items-start gap-2">
-            <span
-              style={{ fontFamily: 'var(--font-mono)' }}
-              className={`text-[11px] uppercase tracking-wider font-bold px-2.5 py-0.5 rounded-full border-2 border-[#1C241B] ${theme.pill}`}
-            >
-              {theme.label}
-            </span>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span
+                style={{ fontFamily: 'var(--font-mono)' }}
+                className={`text-[11px] uppercase tracking-wider font-bold px-2.5 py-0.5 rounded-full border-2 border-[#1C241B] ${theme.pill}`}
+              >
+                {theme.label}
+              </span>
+
+              <span
+                style={{ fontFamily: 'var(--font-mono)' }}
+                title={`Drinking window: ${maturity.windowText}`}
+                className={`inline-flex items-center gap-1 text-[10px] uppercase tracking-wider font-bold px-2 py-0.5 rounded-full border-2 border-[#1C241B] ${maturity.badgeClass}`}
+              >
+                <Clock size={10} />
+                {maturity.shortLabel} ({maturity.windowText})
+              </span>
+            </div>
 
             <span
               style={{ fontFamily: 'var(--font-mono)' }}
-              className="px-2.5 py-0.5 rounded-lg bg-[#1C241B] text-[#F6F1E6] text-xs font-bold border border-[#1C241B]"
+              className="px-2.5 py-0.5 rounded-lg bg-[#1C241B] text-[#F6F1E6] text-xs font-bold border border-[#1C241B] shrink-0"
             >
               {wine.quantity}x
             </span>
