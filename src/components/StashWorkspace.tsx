@@ -1,10 +1,10 @@
 'use client'
 
-import { useState } from 'react'
+import React, { useState } from 'react'
 import { Plus, X, MousePointerClick, Check } from 'lucide-react'
 import GiSearchSelect from './GiSearchSelect'
 import GrapeSearchSelect from './GrapeSearchSelect'
-import { addQuickBottle } from '@/app/actions' // Assuming you adapt this action or create a new one
+import { addQuickBottle } from '@/app/actions'
 
 export default function StashWorkspace({ children }: { children: React.ReactNode }) {
   const [mode, setMode] = useState<'NONE' | 'SINGLE' | 'MULTIPLE'>('NONE')
@@ -46,32 +46,30 @@ export default function StashWorkspace({ children }: { children: React.ReactNode
 
   return (
     <div className="mb-10">
-      {/* Top Controls */}
       {mode === 'NONE' && (
         <div className="flex gap-3">
           <button
             onClick={() => handleStartStash('SINGLE')}
-            className="retro-btn flex-1 flex items-center justify-center gap-2 py-3 rounded-xl bg-[#E04F33] text-[#FFFDF9] font-bold text-sm"
+            className="retro-btn flex-1 flex items-center justify-center gap-2 py-3 rounded-xl bg-[#E04F33] text-[#FFFDF9] font-bold text-sm cursor-pointer"
           >
             <Plus size={16} /> Stash Single Bottle
           </button>
           <button
             onClick={() => handleStartStash('MULTIPLE')}
-            className="retro-btn flex-1 flex items-center justify-center gap-2 py-3 rounded-xl bg-[#C8D63E] text-[#1C241B] font-bold text-sm"
+            className="retro-btn flex-1 flex items-center justify-center gap-2 py-3 rounded-xl bg-[#C8D63E] text-[#1C241B] font-bold text-sm cursor-pointer"
           >
             <Plus size={16} /> Stash Multiple Bottles
           </button>
         </div>
       )}
 
-      {/* Step 1: The Form */}
       {mode !== 'NONE' && step === 'FORM' && (
         <form onSubmit={handleFormSubmit} className="theme-card p-5 rounded-3xl animate-in fade-in slide-in-from-top-4">
           <div className="flex items-center justify-between mb-4">
             <span style={{ fontFamily: 'var(--font-display)' }} className="text-xl font-black">
               Enter Wine Details
             </span>
-            <button type="button" onClick={cancelStash} className="opacity-60 hover:opacity-100">
+            <button type="button" onClick={cancelStash} className="opacity-60 hover:opacity-100 cursor-pointer">
               <X size={20} />
             </button>
           </div>
@@ -85,7 +83,7 @@ export default function StashWorkspace({ children }: { children: React.ReactNode
             
             <div className="grid grid-cols-2 gap-2">
               <input name="vintage" type="number" placeholder="Vintage" className="theme-input p-2.5 rounded-xl text-sm font-semibold" />
-              <select name="color" className="theme-input p-2.5 rounded-xl text-sm font-bold">
+              <select name="color" className="theme-input p-2.5 rounded-xl text-sm font-bold cursor-pointer">
                 <option value="Red">Red</option>
                 <option value="White">White</option>
                 <option value="Rosé">Rosé</option>
@@ -95,13 +93,12 @@ export default function StashWorkspace({ children }: { children: React.ReactNode
             </div>
           </div>
 
-          <button type="submit" className="retro-btn mt-4 w-full bg-[#1C241B] text-[#D4E44A] py-3 rounded-xl font-bold text-sm">
+          <button type="submit" className="retro-btn mt-4 w-full bg-[#1C241B] text-[#D4E44A] py-3 rounded-xl font-bold text-sm cursor-pointer">
             Next: Select {mode === 'SINGLE' ? 'Slot' : 'Slots'} on Rack →
           </button>
         </form>
       )}
 
-      {/* Step 2: Slot Selection Banner */}
       {mode !== 'NONE' && step === 'SELECTING' && (
         <div className="theme-card bg-[#D4E44A] text-[#1C241B] p-4 rounded-2xl flex items-center justify-between animate-in fade-in">
           <div className="flex items-center gap-3">
@@ -114,13 +111,13 @@ export default function StashWorkspace({ children }: { children: React.ReactNode
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <button onClick={cancelStash} className="px-3 py-2 rounded-xl border-2 border-[#1C241B] font-bold text-xs">
+            <button onClick={cancelStash} className="px-3 py-2 rounded-xl border-2 border-[#1C241B] font-bold text-xs cursor-pointer">
               Cancel
             </button>
             <button 
               onClick={commitStash}
               disabled={selectedSlots.length === 0}
-              className="retro-btn flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#1C241B] text-[#D4E44A] font-bold text-xs disabled:opacity-50"
+              className="retro-btn flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#1C241B] text-[#D4E44A] font-bold text-xs disabled:opacity-50 cursor-pointer"
             >
               <Check size={14} /> Confirm & Stash
             </button>
@@ -128,12 +125,10 @@ export default function StashWorkspace({ children }: { children: React.ReactNode
         </div>
       )}
 
-      {/* We pass the stashing state down to the CellarRack children so it knows when to make slots clickable */}
       <div className="mt-6">
-        {/* React.cloneElement allows us to inject our state into the CellarRack passed as children */}
         {React.Children.map(children, child => {
           if (React.isValidElement(child)) {
-            return React.cloneElement(child as any, { 
+            return React.cloneElement(child as React.ReactElement<any>, { 
               isStashing: step === 'SELECTING',
               stashMode: mode,
               selectedSlots,
