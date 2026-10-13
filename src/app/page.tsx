@@ -3,6 +3,7 @@ import { addQuickBottle } from './actions'
 import CellarRack from '@/components/CellarRack'
 import DiscoHeader from '@/components/DiscoArt'
 import GiSearchSelect from '@/components/GiSearchSelect'
+import GrapeSearchSelect from '@/components/GrapeSearchSelect'
 import BottleLineup from '@/components/BottleLineup'
 
 export const dynamic = 'force-dynamic'
@@ -87,14 +88,12 @@ export default async function CellarDashboard() {
             className="theme-input p-2.5 rounded-xl text-sm font-semibold"
           />
 
+          {/* Searchable 350+ GI Combobox */}
           <GiSearchSelect />
 
-          <input
-            name="grapeVariety"
-            placeholder="Grape / Blend (e.g. Nebbiolo, Sangiovese)"
-            required
-            className="theme-input p-2.5 rounded-xl text-sm font-semibold"
-          />
+          {/* Searchable 500+ Grape & Blend Combobox */}
+          <GrapeSearchSelect />
+
           <input
             name="styleCategory"
             placeholder="Style (e.g. Structured, Earthy)"
