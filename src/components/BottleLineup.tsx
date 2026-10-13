@@ -13,6 +13,7 @@ import {
 } from 'lucide-react'
 import WineCard from './WineCard'
 import { ALL_KNOWN_GIS, normalizeGiSearch } from '@/lib/gis'
+import { ALL_KNOWN_GRAPES } from '@/lib/grapes'
 import {
   saveBulkWineEdits,
   deleteBottle,
@@ -255,6 +256,12 @@ export default function BottleLineup({ wines }: { wines: WineItem[] }) {
             ))}
           </datalist>
 
+          <datalist id="official-grape-datalist">
+            {ALL_KNOWN_GRAPES.map((grape) => (
+              <option key={grape} value={grape} />
+            ))}
+          </datalist>
+
           <div className="p-4 border-b-2 border-[var(--border-ink)] theme-recessed flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2 text-xs font-bold">
               <span
@@ -324,8 +331,8 @@ export default function BottleLineup({ wines }: { wines: WineItem[] }) {
                   <th className="py-2.5 px-3 border-r border-[var(--border-ink)] min-w-[180px]">
                     Official GI
                   </th>
-                  <th className="py-2.5 px-3 border-r border-[var(--border-ink)] min-w-[130px]">
-                    Grape
+                  <th className="py-2.5 px-3 border-r border-[var(--border-ink)] min-w-[150px]">
+                    Grape / Blend
                   </th>
                   <th className="py-2.5 px-3 border-r border-[var(--border-ink)] min-w-[110px]">
                     Style
@@ -414,6 +421,7 @@ export default function BottleLineup({ wines }: { wines: WineItem[] }) {
                       <td className="p-0 border-r border-[var(--border-ink)]">
                         <input
                           type="text"
+                          list="official-grape-datalist"
                           value={row.grapeVariety}
                           onChange={(e) =>
                             handleCellChange(
