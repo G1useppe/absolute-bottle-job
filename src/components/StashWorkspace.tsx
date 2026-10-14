@@ -87,8 +87,10 @@ export default function StashWorkspace({ children }: { children: React.ReactNode
                 <option value="Red">Red</option>
                 <option value="White">White</option>
                 <option value="Rosé">Rosé</option>
+                <option value="Sparkling Rosé">Sparkling Rosé</option>
                 <option value="Orange">Orange</option>
                 <option value="Sparkling">Sparkling</option>
+                <option value="Dessert">Dessert</option>
               </select>
             </div>
           </div>
