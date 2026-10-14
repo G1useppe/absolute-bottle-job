@@ -221,3 +221,19 @@ export async function deleteStorageUnit(id: number) {
   await db.storageUnit.delete({ where: { id } })
   revalidatePath('/')
 }
+
+export async function moveBottle(wineId: number, oldSlot: string, newSlot: string) {
+  const wine = await db.wine.findUnique({ where: { id: wineId } })
+  if (!wine || !wine.location) return
+
+  // Split the current location string, replace the old slot with the new one, and rejoin
+  const slots = wine.location.split(',').map(s => s.trim()).filter(s => s.length > 0)
+  const updatedSlots = slots.map(s => s === oldSlot ? newSlot : s)
+
+  await db.wine.update({
+    where: { id: wineId },
+    data: { location: updatedSlots.join(', ') }
+  })
+
+  revalidatePath('/')
+}
