@@ -35,7 +35,7 @@ type WineItem = {
   color: string
 }
 
-const WINE_COLORS = ['Red', 'White', 'Rosé', 'Orange', 'Sparkling']
+const WINE_COLORS = ['Red', 'White', 'Rosé', 'Sparkling Rosé', 'Orange', 'Sparkling', 'Dessert']
 
 export default function BottleLineup({ wines }: { wines: WineItem[] }) {
   const [mode, setMode] = useState<'cards' | 'spreadsheet'>('cards')
