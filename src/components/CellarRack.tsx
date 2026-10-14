@@ -2,7 +2,14 @@
 
 import { useState, useEffect } from 'react'
 import { Plus, PackagePlus, Settings, Trash2, Check, X } from 'lucide-react'
-import { addStorageBox, addHalfDozenBox, updateStorageUnit, deleteStorageUnit, createCustomRack } from '@/app/actions'
+import { 
+  addStorageBox, 
+  addHalfDozenBox, 
+  updateStorageUnit, 
+  deleteStorageUnit, 
+  createCustomRack,
+  moveBottle
+} from '@/app/actions'
 
 type WineItem = {
   id: number
@@ -35,7 +42,7 @@ type CellarRackProps = {
 }
 
 export const badgeStyles: Record<string, string> = {
-  Red: 'bg-[#7D212B]', // Burgundy Red
+  Red: 'bg-[#7D212B]', 
   White: 'bg-[#E9B842]',
   Rosé: 'bg-[#F0788C]',
   'Sparkling Rosé': 'bg-[#F39CBA]',
@@ -53,11 +60,12 @@ export default function CellarRack({
 }: CellarRackProps) {
   const [editingId, setEditingId] = useState<number | null>(null)
   const [showNewRack, setShowNewRack] = useState(false)
-  
-  // Singular tooltip state prevents multiple popups from getting stuck
   const [tooltip, setTooltip] = useState<{ bottle: WineItem, slotId: string, x: number, y: number } | null>(null)
+  
+  // Drag and Drop State
+  const [draggedSlot, setDraggedSlot] = useState<string | null>(null)
+  const [dragOverSlot, setDragOverSlot] = useState<string | null>(null)
 
-  // Hide the tooltip if the user scrolls the page to prevent it from floating away
   useEffect(() => {
     const handleScroll = () => setTooltip(null)
     window.addEventListener('scroll', handleScroll, { passive: true })
@@ -75,13 +83,30 @@ export default function CellarRack({
   })
 
   const handleMouseEnter = (e: React.MouseEvent<HTMLDivElement>, bottle: WineItem, slotId: string) => {
+    if (draggedSlot) return // Don't show tooltips while dragging
     const rect = e.currentTarget.getBoundingClientRect()
     setTooltip({
       bottle,
       slotId,
-      x: rect.left + rect.width / 2, // Center of the bottle dot
-      y: rect.top - 10 // 10px above the bottle dot
+      x: rect.left + rect.width / 2,
+      y: rect.top - 10
     })
+  }
+
+  const handleDrop = async (e: React.DragEvent, targetSlotId: string) => {
+    e.preventDefault()
+    setDragOverSlot(null)
+    
+    const sourceSlotId = e.dataTransfer.getData('text/plain')
+    if (!sourceSlotId || sourceSlotId === targetSlotId) return
+
+    const wineToMove = occupiedSlots.get(sourceSlotId)
+    if (wineToMove) {
+      // Optimistically clear the tooltip/drag states, then fire the server action
+      setTooltip(null)
+      setDraggedSlot(null)
+      await moveBottle(wineToMove.id, sourceSlotId, targetSlotId)
+    }
   }
 
   return (
@@ -96,7 +121,7 @@ export default function CellarRack({
               {!isStashing && !isEditing && (
                 <button 
                   onClick={() => setEditingId(unit.id)}
-                  className="absolute top-4 right-4 p-2 opacity-0 group-hover:opacity-100 transition-opacity bg-[#1C241B] text-[#F6F1E6] rounded-lg"
+                  className="absolute top-4 right-4 p-2 opacity-0 group-hover:opacity-100 transition-opacity bg-[#1C241B] text-[#F6F1E6] rounded-lg cursor-pointer"
                 >
                   <Settings size={14} />
                 </button>
@@ -109,7 +134,7 @@ export default function CellarRack({
                 }} className="mb-6 bg-[#1C241B] p-4 rounded-xl text-[#F6F1E6]">
                   <div className="flex justify-between items-center mb-3">
                     <span className="font-bold text-sm">Edit Rack</span>
-                    <button type="button" onClick={() => setEditingId(null)}><X size={16} /></button>
+                    <button type="button" onClick={() => setEditingId(null)} className="cursor-pointer"><X size={16} /></button>
                   </div>
                   <input name="name" defaultValue={unit.name} className="w-full bg-white/10 px-3 py-1.5 rounded mb-2 text-sm" placeholder="Name" required />
                   <div className="flex gap-2 mb-3">
@@ -117,8 +142,8 @@ export default function CellarRack({
                     <input name="rows" type="number" defaultValue={unit.rows} min={1} max={20} className="w-1/2 bg-white/10 px-3 py-1.5 rounded text-sm" placeholder="Rows" required />
                   </div>
                   <div className="flex justify-between gap-2">
-                    <button type="button" onClick={() => { deleteStorageUnit(unit.id); setEditingId(null) }} className="p-2 bg-[#C93B2B] rounded text-white"><Trash2 size={14} /></button>
-                    <button type="submit" className="flex-1 bg-[#D4E44A] text-[#1C241B] rounded font-bold text-xs flex items-center justify-center gap-1"><Check size={14}/> Save</button>
+                    <button type="button" onClick={() => { deleteStorageUnit(unit.id); setEditingId(null) }} className="p-2 bg-[#C93B2B] rounded text-white cursor-pointer"><Trash2 size={14} /></button>
+                    <button type="submit" className="flex-1 bg-[#D4E44A] text-[#1C241B] rounded font-bold text-xs flex items-center justify-center gap-1 cursor-pointer"><Check size={14}/> Save</button>
                   </div>
                 </form>
               ) : (
@@ -130,7 +155,6 @@ export default function CellarRack({
                 </div>
               )}
 
-              {/* Removed the negative margin hacks; clean standard padding now */}
               <div className={`${needsScroll ? 'overflow-x-auto pb-4 px-1 -mx-1' : 'pb-4'}`}>
                 <div className="grid gap-2 sm:gap-3 min-w-max" style={{ gridTemplateColumns: `repeat(${unit.cols}, minmax(40px, 1fr))` }}>
                   {Array.from({ length: unit.rows }).map((_, rowIndex) => {
@@ -142,6 +166,7 @@ export default function CellarRack({
                       const bottle = occupiedSlots.get(slotId)
                       const isEmpty = !bottle
                       const isSelected = selectedSlots.includes(slotId)
+                      const isDropTarget = dragOverSlot === slotId
 
                       if (isEmpty) {
                         return (
@@ -150,10 +175,20 @@ export default function CellarRack({
                             type="button"
                             disabled={!isStashing}
                             onClick={() => isStashing && onSlotSelect && onSlotSelect(slotId)}
+                            onDragOver={(e) => {
+                              if (!isStashing && !isEditing) {
+                                e.preventDefault() // Allow dropping
+                                setDragOverSlot(slotId)
+                              }
+                            }}
+                            onDragLeave={() => setDragOverSlot(null)}
+                            onDrop={(e) => handleDrop(e, slotId)}
                             className={`
                               relative aspect-square w-10 h-10 sm:w-12 sm:h-12 rounded-full border-2 transition-all flex items-center justify-center
-                              ${isStashing ? 'cursor-pointer hover:border-[#E04F33] hover:opacity-100 opacity-50' : 'cursor-default border-[var(--border-ink)] opacity-20'}
+                              ${isStashing ? 'cursor-pointer hover:border-[#E04F33] hover:opacity-100 opacity-50' : 'cursor-default border-[var(--border-ink)]'}
+                              ${!isStashing && !isDropTarget && !isSelected ? 'opacity-20' : ''}
                               ${isSelected ? 'bg-[#E04F33] border-[#E04F33] scale-110 shadow-lg opacity-100' : ''}
+                              ${isDropTarget ? 'bg-[#D4E44A]/30 border-[#D4E44A] scale-110 shadow-lg opacity-100 border-dashed' : ''}
                             `}
                           >
                             {isSelected && <Plus size={16} className="text-[#FFFDF9]" />}
@@ -162,15 +197,26 @@ export default function CellarRack({
                       }
 
                       const colorClass = badgeStyles[bottle.color] || badgeStyles.Red
+                      const isBeingDragged = draggedSlot === slotId
                       
                       return (
                         <div 
                           key={slotId}
+                          draggable={!isStashing && !isEditing}
+                          onDragStart={(e) => {
+                            e.dataTransfer.setData('text/plain', slotId)
+                            setDraggedSlot(slotId)
+                            setTooltip(null)
+                          }}
+                          onDragEnd={() => setDraggedSlot(null)}
                           onMouseEnter={(e) => handleMouseEnter(e, bottle, slotId)}
                           onMouseLeave={() => setTooltip(null)}
                           className={`
                             aspect-square w-10 h-10 sm:w-12 sm:h-12 rounded-full border-2 border-[#1C241B] 
-                            shadow-[2px_2px_0px_0px_#1C241B] cursor-help transition-transform hover:scale-110 opacity-90 ${colorClass}
+                            shadow-[2px_2px_0px_0px_#1C241B] transition-transform 
+                            ${!isStashing && !isEditing ? 'cursor-grab active:cursor-grabbing hover:scale-110' : 'cursor-help'}
+                            ${isBeingDragged ? 'opacity-30 scale-90 shadow-none' : 'opacity-90'} 
+                            ${colorClass}
                           `} 
                         />
                       )
@@ -191,9 +237,9 @@ export default function CellarRack({
             <>
               <p style={{ fontFamily: 'var(--font-display)' }} className="text-xl font-black mb-4">Add Storage</p>
               <div className="flex flex-col gap-2 w-full min-w-[160px]">
-                <form action={addStorageBox}><button type="submit" className="retro-btn w-full bg-[#C8D63E] text-[#1C241B] px-4 py-2 rounded-xl font-bold text-xs"><Plus size={14} className="inline mr-1" /> 12-Bottle Box</button></form>
-                <form action={addHalfDozenBox}><button type="submit" className="retro-btn w-full bg-[#E04F33] text-[#FFFDF9] px-4 py-2 rounded-xl font-bold text-xs"><Plus size={14} className="inline mr-1" /> 6-Bottle Box</button></form>
-                <button onClick={() => setShowNewRack(true)} className="retro-btn w-full bg-[#1C241B] text-[#F6F1E6] px-4 py-2 rounded-xl font-bold text-xs"><Plus size={14} className="inline mr-1" /> Custom Rack</button>
+                <form action={addStorageBox}><button type="submit" className="retro-btn w-full bg-[#C8D63E] text-[#1C241B] px-4 py-2 rounded-xl font-bold text-xs cursor-pointer"><Plus size={14} className="inline mr-1" /> 12-Bottle Box</button></form>
+                <form action={addHalfDozenBox}><button type="submit" className="retro-btn w-full bg-[#E04F33] text-[#FFFDF9] px-4 py-2 rounded-xl font-bold text-xs cursor-pointer"><Plus size={14} className="inline mr-1" /> 6-Bottle Box</button></form>
+                <button onClick={() => setShowNewRack(true)} className="retro-btn w-full bg-[#1C241B] text-[#F6F1E6] px-4 py-2 rounded-xl font-bold text-xs cursor-pointer"><Plus size={14} className="inline mr-1" /> Custom Rack</button>
               </div>
             </>
           ) : (
@@ -205,22 +251,21 @@ export default function CellarRack({
                 <input name="rows" type="number" placeholder="Rows" min={1} required className="w-1/2 px-3 py-2 rounded-lg text-sm border-2 border-[#1C241B]" />
               </div>
               <div className="flex gap-2 mt-2">
-                <button type="button" onClick={() => setShowNewRack(false)} className="w-1/2 py-2 border-2 border-[#1C241B] rounded-lg font-bold text-xs">Cancel</button>
-                <button type="submit" className="w-1/2 py-2 bg-[#D4E44A] text-[#1C241B] border-2 border-[#1C241B] rounded-lg font-bold text-xs">Create</button>
+                <button type="button" onClick={() => setShowNewRack(false)} className="w-1/2 py-2 border-2 border-[#1C241B] rounded-lg font-bold text-xs cursor-pointer">Cancel</button>
+                <button type="submit" className="w-1/2 py-2 bg-[#D4E44A] text-[#1C241B] border-2 border-[#1C241B] rounded-lg font-bold text-xs cursor-pointer">Create</button>
               </div>
             </form>
           )}
         </div>
       </div>
 
-      {/* Global Fixed Tooltip Layer - Escapes all CSS overflow boundaries! */}
       {tooltip && (
         <div 
           className="fixed z-[9999] pointer-events-none w-56 p-3.5 bg-[#1C241B] text-[#FFFDF9] text-center rounded-2xl shadow-[4px_4px_0px_0px_rgba(0,0,0,0.3)] border-2 border-[var(--border-ink)] animate-in fade-in zoom-in-95 duration-100"
           style={{
             left: tooltip.x,
             top: tooltip.y,
-            transform: 'translate(-50%, -100%)' // Pushes the box up so the bottom point hits the Y coordinate
+            transform: 'translate(-50%, -100%)'
           }}
         >
           <p style={{ fontFamily: 'var(--font-mono)' }} className="text-[10px] font-bold text-[#D4E44A] uppercase tracking-wider mb-1.5">Slot {tooltip.slotId}</p>
