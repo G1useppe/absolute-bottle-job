@@ -75,7 +75,6 @@ export async function popCork(
   let newLocation = wine.location
   let poppedSlot: string | null = slotToClear || null
 
-  // Remove the popped slot from the comma-separated location string
   if (wine.location) {
     const slots = wine.location.split(',').map(s => s.trim()).filter(s => s.length > 0)
     if (slots.length > 0) {
@@ -90,13 +89,9 @@ export async function popCork(
 
   await db.wine.update({
     where: { id: wineId },
-    data: {
-      quantity: wine.quantity - 1,
-      location: newLocation || null
-    }
+    data: { quantity: wine.quantity - 1, location: newLocation || null }
   })
 
-  // Log it to the archive
   await db.popLog.create({
     data: {
       wineId,
@@ -114,12 +109,7 @@ export async function popCork(
 export async function unpopCork(wineId: number) {
   const wine = await db.wine.findUnique({ where: { id: wineId } })
   if (!wine) return
-
-  await db.wine.update({
-    where: { id: wineId },
-    data: { quantity: wine.quantity + 1 }
-  })
-  
+  await db.wine.update({ where: { id: wineId }, data: { quantity: wine.quantity + 1 } })
   revalidatePath('/')
 }
 
@@ -130,7 +120,6 @@ export async function unpopLogEntry(logId: number) {
   const wine = log.wine
   let restoredLocation = wine.location
 
-  // If the log had a previous slot, safely append it back to the wine's location string
   if (log.previousSlot) {
     const currentSlots = wine.location ? wine.location.split(',').map(s => s.trim()).filter(s => s.length > 0) : []
     if (!currentSlots.includes(log.previousSlot)) {
@@ -141,10 +130,7 @@ export async function unpopLogEntry(logId: number) {
 
   await db.wine.update({
     where: { id: wine.id },
-    data: {
-      quantity: wine.quantity + 1,
-      location: restoredLocation
-    }
+    data: { quantity: wine.quantity + 1, location: restoredLocation }
   })
 
   await db.popLog.delete({ where: { id: logId } })
@@ -153,27 +139,13 @@ export async function unpopLogEntry(logId: number) {
 
 export async function updatePopLogTicket(
   logId: number, 
-  data: { 
-    buyAgain?: 'REBUY' | 'PASS' | null
-    rating?: number | null
-    pricePaid?: number | null
-    tastingNotes?: string 
-  }
+  data: { buyAgain?: 'REBUY' | 'PASS' | null, rating?: number | null, pricePaid?: number | null, tastingNotes?: string }
 ) {
-  await db.popLog.update({
-    where: { id: logId },
-    data: {
-      buyAgain: data.buyAgain,
-      rating: data.rating,
-      pricePaid: data.pricePaid,
-      tastingNotes: data.tastingNotes
-    }
-  })
+  await db.popLog.update({ where: { id: logId }, data })
   revalidatePath('/')
 }
 
 export async function saveBulkWineEdits(payload: WineUpdatePayload[]) {
-  // Use a transaction so all saves succeed together or fail together
   await db.$transaction(
     payload.map(wine => 
       db.wine.update({
@@ -198,7 +170,6 @@ export async function saveBulkWineEdits(payload: WineUpdatePayload[]) {
 }
 
 export async function deleteBottle(id: number) {
-  // Delete all associated pop logs first to satisfy foreign key constraints
   await db.popLog.deleteMany({ where: { wineId: id } })
   await db.wine.delete({ where: { id } })
   revalidatePath('/')
@@ -207,15 +178,8 @@ export async function deleteBottle(id: number) {
 export async function addStorageBox() {
   const units = await db.storageUnit.findMany()
   const boxCount = units.filter((u) => !u.isPermanent).length + 1
-
   await db.storageUnit.create({
-    data: {
-      name: `Box ${boxCount} (4×3)`,
-      prefix: `BOX${boxCount}`,
-      rows: 4,
-      cols: 3,
-      isPermanent: false,
-    },
+    data: { name: `Box ${boxCount} (4×3)`, prefix: `BOX${boxCount}`, rows: 4, cols: 3, isPermanent: false },
   })
   revalidatePath('/')
 }
@@ -223,15 +187,37 @@ export async function addStorageBox() {
 export async function addHalfDozenBox() {
   const units = await db.storageUnit.findMany()
   const boxCount = units.filter((u) => !u.isPermanent).length + 1
-
   await db.storageUnit.create({
-    data: {
-      name: `Box ${boxCount} (3×2)`,
-      prefix: `BOX${boxCount}`,
-      rows: 2,
-      cols: 3,
-      isPermanent: false,
-    },
+    data: { name: `Box ${boxCount} (3×2)`, prefix: `BOX${boxCount}`, rows: 2, cols: 3, isPermanent: false },
   })
+  revalidatePath('/')
+}
+
+export async function createCustomRack(formData: FormData) {
+  const name = formData.get('name') as string
+  const prefix = (formData.get('prefix') as string).toUpperCase().replace(/[^A-Z0-9]/g, '')
+  const cols = parseInt(formData.get('cols') as string, 10)
+  const rows = parseInt(formData.get('rows') as string, 10)
+  
+  await db.storageUnit.create({
+    data: { name, prefix, cols, rows, isPermanent: true },
+  })
+  revalidatePath('/')
+}
+
+export async function updateStorageUnit(id: number, formData: FormData) {
+  const name = formData.get('name') as string
+  const cols = parseInt(formData.get('cols') as string, 10)
+  const rows = parseInt(formData.get('rows') as string, 10)
+
+  await db.storageUnit.update({
+    where: { id },
+    data: { name, cols, rows },
+  })
+  revalidatePath('/')
+}
+
+export async function deleteStorageUnit(id: number) {
+  await db.storageUnit.delete({ where: { id } })
   revalidatePath('/')
 }
