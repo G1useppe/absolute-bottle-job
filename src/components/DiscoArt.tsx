@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Sun, Moon, Archive, LayoutGrid } from 'lucide-react'
+import { Sun, Moon, Archive, LayoutGrid, BarChart3 } from 'lucide-react'
 
 export default function DiscoHeader({
   totalBottles,
@@ -18,7 +18,10 @@ export default function DiscoHeader({
 }) {
   const [isOliveDark, setIsOliveDark] = useState(false)
   const pathname = usePathname()
+  
   const isArchive = pathname === '/archive'
+  const isDashboard = pathname === '/dashboard'
+  const isCellar = pathname === '/'
 
   useEffect(() => {
     const saved = localStorage.getItem('abj-theme')
@@ -121,7 +124,7 @@ export default function DiscoHeader({
                   style={{ fontFamily: 'var(--font-mono)' }}
                   className="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#D4E44A] text-[#1C241B] border-2 border-[#1C241B]"
                 >
-                  {isArchive ? 'Popped Corks Archive' : 'House Cellar Ledger'}
+                  {isArchive ? 'Popped Corks Archive' : isDashboard ? 'Analytics Dashboard' : 'House Cellar Ledger'}
                 </span>
                 <span
                   style={{ fontFamily: 'var(--font-mono)' }}
@@ -163,13 +166,25 @@ export default function DiscoHeader({
             <Link
               href="/"
               className={`retro-btn flex items-center gap-2 px-4 py-2.5 rounded-full font-bold text-xs cursor-pointer ${
-                !isArchive
+                isCellar
                   ? 'bg-[#E04F33] text-[#FFFDF9]'
                   : 'theme-recessed opacity-85 hover:opacity-100'
               }`}
             >
               <LayoutGrid size={15} strokeWidth={2.5} />
               <span>Active Cellar</span>
+            </Link>
+
+            <Link
+              href="/dashboard"
+              className={`retro-btn flex items-center gap-2 px-4 py-2.5 rounded-full font-bold text-xs cursor-pointer ${
+                isDashboard
+                  ? 'bg-[#E04F33] text-[#FFFDF9]'
+                  : 'theme-recessed opacity-85 hover:opacity-100'
+              }`}
+            >
+              <BarChart3 size={15} strokeWidth={2.5} />
+              <span>Dashboard</span>
             </Link>
 
             <Link
