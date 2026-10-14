@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Plus, PackagePlus, Settings, Trash2, Check, X } from 'lucide-react'
 import { addStorageBox, addHalfDozenBox, updateStorageUnit, deleteStorageUnit, createCustomRack } from '@/app/actions'
 
@@ -53,6 +53,16 @@ export default function CellarRack({
 }: CellarRackProps) {
   const [editingId, setEditingId] = useState<number | null>(null)
   const [showNewRack, setShowNewRack] = useState(false)
+  
+  // Singular tooltip state prevents multiple popups from getting stuck
+  const [tooltip, setTooltip] = useState<{ bottle: WineItem, slotId: string, x: number, y: number } | null>(null)
+
+  // Hide the tooltip if the user scrolls the page to prevent it from floating away
+  useEffect(() => {
+    const handleScroll = () => setTooltip(null)
+    window.addEventListener('scroll', handleScroll, { passive: true })
+    return () => window.removeEventListener('scroll', handleScroll)
+  }, [])
 
   const occupiedSlots = new Map<string, WineItem>()
   wines.forEach((wine) => {
@@ -64,135 +74,164 @@ export default function CellarRack({
     }
   })
 
+  const handleMouseEnter = (e: React.MouseEvent<HTMLDivElement>, bottle: WineItem, slotId: string) => {
+    const rect = e.currentTarget.getBoundingClientRect()
+    setTooltip({
+      bottle,
+      slotId,
+      x: rect.left + rect.width / 2, // Center of the bottle dot
+      y: rect.top - 10 // 10px above the bottle dot
+    })
+  }
+
   return (
-    <div className="flex flex-wrap items-start gap-6 sm:gap-8">
-      {units.map((unit) => {
-        const isEditing = editingId === unit.id
-        const needsScroll = unit.cols > 4
+    <>
+      <div className="flex flex-wrap items-start gap-6 sm:gap-8">
+        {units.map((unit) => {
+          const isEditing = editingId === unit.id
+          const needsScroll = unit.cols > 4
 
-        return (
-          <div key={unit.id} className="theme-card p-5 sm:p-8 rounded-3xl w-fit shrink-0 relative group">
-            {!isStashing && !isEditing && (
-              <button 
-                onClick={() => setEditingId(unit.id)}
-                className="absolute top-4 right-4 p-2 opacity-0 group-hover:opacity-100 transition-opacity bg-[#1C241B] text-[#F6F1E6] rounded-lg"
-              >
-                <Settings size={14} />
-              </button>
-            )}
+          return (
+            <div key={unit.id} className="theme-card p-5 sm:p-8 rounded-3xl w-fit shrink-0 relative group">
+              {!isStashing && !isEditing && (
+                <button 
+                  onClick={() => setEditingId(unit.id)}
+                  className="absolute top-4 right-4 p-2 opacity-0 group-hover:opacity-100 transition-opacity bg-[#1C241B] text-[#F6F1E6] rounded-lg"
+                >
+                  <Settings size={14} />
+                </button>
+              )}
 
-            {isEditing ? (
-              <form action={async (formData) => {
-                await updateStorageUnit(unit.id, formData)
-                setEditingId(null)
-              }} className="mb-6 bg-[#1C241B] p-4 rounded-xl text-[#F6F1E6]">
-                <div className="flex justify-between items-center mb-3">
-                  <span className="font-bold text-sm">Edit Rack</span>
-                  <button type="button" onClick={() => setEditingId(null)}><X size={16} /></button>
+              {isEditing ? (
+                <form action={async (formData) => {
+                  await updateStorageUnit(unit.id, formData)
+                  setEditingId(null)
+                }} className="mb-6 bg-[#1C241B] p-4 rounded-xl text-[#F6F1E6]">
+                  <div className="flex justify-between items-center mb-3">
+                    <span className="font-bold text-sm">Edit Rack</span>
+                    <button type="button" onClick={() => setEditingId(null)}><X size={16} /></button>
+                  </div>
+                  <input name="name" defaultValue={unit.name} className="w-full bg-white/10 px-3 py-1.5 rounded mb-2 text-sm" placeholder="Name" required />
+                  <div className="flex gap-2 mb-3">
+                    <input name="cols" type="number" defaultValue={unit.cols} min={1} max={20} className="w-1/2 bg-white/10 px-3 py-1.5 rounded text-sm" placeholder="Cols" required />
+                    <input name="rows" type="number" defaultValue={unit.rows} min={1} max={20} className="w-1/2 bg-white/10 px-3 py-1.5 rounded text-sm" placeholder="Rows" required />
+                  </div>
+                  <div className="flex justify-between gap-2">
+                    <button type="button" onClick={() => { deleteStorageUnit(unit.id); setEditingId(null) }} className="p-2 bg-[#C93B2B] rounded text-white"><Trash2 size={14} /></button>
+                    <button type="submit" className="flex-1 bg-[#D4E44A] text-[#1C241B] rounded font-bold text-xs flex items-center justify-center gap-1"><Check size={14}/> Save</button>
+                  </div>
+                </form>
+              ) : (
+                <div className="mb-4 border-b-2 border-[var(--border-ink)] pb-3 pr-8">
+                  <h3 style={{ fontFamily: 'var(--font-display)' }} className="text-2xl font-black">{unit.name}</h3>
+                  <p style={{ fontFamily: 'var(--font-mono)' }} className="text-xs font-bold opacity-60 uppercase tracking-wider mt-1">
+                    {unit.cols} WIDE × {unit.rows} HIGH
+                  </p>
                 </div>
-                <input name="name" defaultValue={unit.name} className="w-full bg-white/10 px-3 py-1.5 rounded mb-2 text-sm" placeholder="Name" required />
-                <div className="flex gap-2 mb-3">
-                  <input name="cols" type="number" defaultValue={unit.cols} min={1} max={20} className="w-1/2 bg-white/10 px-3 py-1.5 rounded text-sm" placeholder="Cols" required />
-                  <input name="rows" type="number" defaultValue={unit.rows} min={1} max={20} className="w-1/2 bg-white/10 px-3 py-1.5 rounded text-sm" placeholder="Rows" required />
-                </div>
-                <div className="flex justify-between gap-2">
-                  <button type="button" onClick={() => { deleteStorageUnit(unit.id); setEditingId(null) }} className="p-2 bg-[#C93B2B] rounded text-white"><Trash2 size={14} /></button>
-                  <button type="submit" className="flex-1 bg-[#D4E44A] text-[#1C241B] rounded font-bold text-xs flex items-center justify-center gap-1"><Check size={14}/> Save</button>
-                </div>
-              </form>
-            ) : (
-              <div className="mb-4 border-b-2 border-[var(--border-ink)] pb-3 pr-8">
-                <h3 style={{ fontFamily: 'var(--font-display)' }} className="text-2xl font-black">{unit.name}</h3>
-                <p style={{ fontFamily: 'var(--font-mono)' }} className="text-xs font-bold opacity-60 uppercase tracking-wider mt-1">
-                  {unit.cols} WIDE × {unit.rows} HIGH
-                </p>
-              </div>
-            )}
+              )}
 
-            <div className={`${needsScroll ? 'overflow-x-auto pt-12 -mt-12 pb-6 px-4 -mx-4' : 'pt-12 -mt-12 pb-6'}`}>
-              <div className="grid gap-2 sm:gap-3 mt-12" style={{ gridTemplateColumns: `repeat(${unit.cols}, minmax(40px, 1fr))` }}>
-                {Array.from({ length: unit.rows }).map((_, rowIndex) => {
-                  const rowLetter = String.fromCharCode(65 + rowIndex)
+              {/* Removed the negative margin hacks; clean standard padding now */}
+              <div className={`${needsScroll ? 'overflow-x-auto pb-4 px-1 -mx-1' : 'pb-4'}`}>
+                <div className="grid gap-2 sm:gap-3 min-w-max" style={{ gridTemplateColumns: `repeat(${unit.cols}, minmax(40px, 1fr))` }}>
+                  {Array.from({ length: unit.rows }).map((_, rowIndex) => {
+                    const rowLetter = String.fromCharCode(65 + rowIndex)
 
-                  return Array.from({ length: unit.cols }).map((_, colIndex) => {
-                    const colNum = colIndex + 1
-                    const slotId = unit.prefix === 'MAIN' ? `${rowLetter}${colNum}` : `${unit.prefix}-${rowLetter}${colNum}`
-                    const bottle = occupiedSlots.get(slotId)
-                    const isEmpty = !bottle
-                    const isSelected = selectedSlots.includes(slotId)
+                    return Array.from({ length: unit.cols }).map((_, colIndex) => {
+                      const colNum = colIndex + 1
+                      const slotId = unit.prefix === 'MAIN' ? `${rowLetter}${colNum}` : `${unit.prefix}-${rowLetter}${colNum}`
+                      const bottle = occupiedSlots.get(slotId)
+                      const isEmpty = !bottle
+                      const isSelected = selectedSlots.includes(slotId)
 
-                    if (isEmpty) {
+                      if (isEmpty) {
+                        return (
+                          <button
+                            key={slotId}
+                            type="button"
+                            disabled={!isStashing}
+                            onClick={() => isStashing && onSlotSelect && onSlotSelect(slotId)}
+                            className={`
+                              relative aspect-square w-10 h-10 sm:w-12 sm:h-12 rounded-full border-2 transition-all flex items-center justify-center
+                              ${isStashing ? 'cursor-pointer hover:border-[#E04F33] hover:opacity-100 opacity-50' : 'cursor-default border-[var(--border-ink)] opacity-20'}
+                              ${isSelected ? 'bg-[#E04F33] border-[#E04F33] scale-110 shadow-lg opacity-100' : ''}
+                            `}
+                          >
+                            {isSelected && <Plus size={16} className="text-[#FFFDF9]" />}
+                          </button>
+                        )
+                      }
+
+                      const colorClass = badgeStyles[bottle.color] || badgeStyles.Red
+                      
                       return (
-                        <button
+                        <div 
                           key={slotId}
-                          type="button"
-                          disabled={!isStashing}
-                          onClick={() => isStashing && onSlotSelect && onSlotSelect(slotId)}
+                          onMouseEnter={(e) => handleMouseEnter(e, bottle, slotId)}
+                          onMouseLeave={() => setTooltip(null)}
                           className={`
-                            relative aspect-square w-10 h-10 sm:w-12 sm:h-12 rounded-full border-2 transition-all flex items-center justify-center
-                            ${isStashing ? 'cursor-pointer hover:border-[#E04F33] hover:opacity-100 opacity-50' : 'cursor-default border-[var(--border-ink)] opacity-20'}
-                            ${isSelected ? 'bg-[#E04F33] border-[#E04F33] scale-110 shadow-lg opacity-100' : ''}
-                          `}
-                        >
-                          {isSelected && <Plus size={16} className="text-[#FFFDF9]" />}
-                        </button>
+                            aspect-square w-10 h-10 sm:w-12 sm:h-12 rounded-full border-2 border-[#1C241B] 
+                            shadow-[2px_2px_0px_0px_#1C241B] cursor-help transition-transform hover:scale-110 opacity-90 ${colorClass}
+                          `} 
+                        />
                       )
-                    }
-
-                    const colorClass = badgeStyles[bottle.color] || badgeStyles.Red
-                    const isLeftEdge = colIndex === 0
-                    const isRightEdge = colIndex === unit.cols - 1
-                    const tooltipPosition = isLeftEdge ? 'left-0' : isRightEdge ? 'right-0' : 'left-1/2 -translate-x-1/2'
-                    
-                    return (
-                      <div key={slotId} className="group relative">
-                        <div className={`aspect-square w-10 h-10 sm:w-12 sm:h-12 rounded-full border-2 border-[#1C241B] shadow-[2px_2px_0px_0px_#1C241B] cursor-help transition-transform hover:scale-110 opacity-90 ${colorClass}`} />
-                        <div className={`absolute bottom-full ${tooltipPosition} mb-3 w-56 p-3.5 bg-[#1C241B] text-[#FFFDF9] text-center rounded-2xl shadow-[4px_4px_0px_0px_rgba(0,0,0,0.3)] opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity z-50 border-2 border-[var(--border-ink)]`}>
-                          <p style={{ fontFamily: 'var(--font-mono)' }} className="text-[10px] font-bold text-[#D4E44A] uppercase tracking-wider mb-1.5">Slot {slotId}</p>
-                          <p style={{ fontFamily: 'var(--font-display)' }} className="text-lg font-black leading-tight break-words whitespace-normal">{bottle.winery}</p>
-                          {bottle.name && <p className="text-xs font-bold break-words whitespace-normal opacity-90 mt-1 italic">{bottle.name}</p>}
-                          <p className="text-xs font-semibold truncate opacity-90 mt-1">{bottle.grapeVariety}</p>
-                          <p className="text-[11px] font-medium opacity-75 mt-1.5 border-t border-white/20 pt-1.5">{bottle.vintage || 'NV'} • {bottle.color}</p>
-                        </div>
-                      </div>
-                    )
-                  })
-                })}
+                    })
+                  })}
+                </div>
               </div>
             </div>
-          </div>
-        )
-      })}
+          )
+        })}
 
-      <div className="theme-card p-5 sm:p-8 rounded-3xl w-fit shrink-0 flex flex-col items-center justify-start border-dashed opacity-80 hover:opacity-100 transition-opacity min-h-[220px]">
-        <div className="w-16 h-16 rounded-full bg-[#1C241B] text-[#F6F1E6] flex items-center justify-center mb-4 shadow-inner mt-2">
-          <PackagePlus size={28} />
+        <div className="theme-card p-5 sm:p-8 rounded-3xl w-fit shrink-0 flex flex-col items-center justify-start border-dashed opacity-80 hover:opacity-100 transition-opacity min-h-[220px]">
+          <div className="w-16 h-16 rounded-full bg-[#1C241B] text-[#F6F1E6] flex items-center justify-center mb-4 shadow-inner mt-2">
+            <PackagePlus size={28} />
+          </div>
+          
+          {!showNewRack ? (
+            <>
+              <p style={{ fontFamily: 'var(--font-display)' }} className="text-xl font-black mb-4">Add Storage</p>
+              <div className="flex flex-col gap-2 w-full min-w-[160px]">
+                <form action={addStorageBox}><button type="submit" className="retro-btn w-full bg-[#C8D63E] text-[#1C241B] px-4 py-2 rounded-xl font-bold text-xs"><Plus size={14} className="inline mr-1" /> 12-Bottle Box</button></form>
+                <form action={addHalfDozenBox}><button type="submit" className="retro-btn w-full bg-[#E04F33] text-[#FFFDF9] px-4 py-2 rounded-xl font-bold text-xs"><Plus size={14} className="inline mr-1" /> 6-Bottle Box</button></form>
+                <button onClick={() => setShowNewRack(true)} className="retro-btn w-full bg-[#1C241B] text-[#F6F1E6] px-4 py-2 rounded-xl font-bold text-xs"><Plus size={14} className="inline mr-1" /> Custom Rack</button>
+              </div>
+            </>
+          ) : (
+            <form action={async (formData) => { await createCustomRack(formData); setShowNewRack(false) }} className="w-full min-w-[160px] flex flex-col gap-2">
+              <input name="name" placeholder="Rack Name" required className="w-full px-3 py-2 rounded-lg text-sm border-2 border-[#1C241B]" />
+              <input name="prefix" placeholder="Prefix (e.g. R2)" required className="w-full px-3 py-2 rounded-lg text-sm border-2 border-[#1C241B] uppercase" />
+              <div className="flex gap-2">
+                <input name="cols" type="number" placeholder="Cols" min={1} required className="w-1/2 px-3 py-2 rounded-lg text-sm border-2 border-[#1C241B]" />
+                <input name="rows" type="number" placeholder="Rows" min={1} required className="w-1/2 px-3 py-2 rounded-lg text-sm border-2 border-[#1C241B]" />
+              </div>
+              <div className="flex gap-2 mt-2">
+                <button type="button" onClick={() => setShowNewRack(false)} className="w-1/2 py-2 border-2 border-[#1C241B] rounded-lg font-bold text-xs">Cancel</button>
+                <button type="submit" className="w-1/2 py-2 bg-[#D4E44A] text-[#1C241B] border-2 border-[#1C241B] rounded-lg font-bold text-xs">Create</button>
+              </div>
+            </form>
+          )}
         </div>
-        
-        {!showNewRack ? (
-          <>
-            <p style={{ fontFamily: 'var(--font-display)' }} className="text-xl font-black mb-4">Add Storage</p>
-            <div className="flex flex-col gap-2 w-full min-w-[160px]">
-              <form action={addStorageBox}><button type="submit" className="retro-btn w-full bg-[#C8D63E] text-[#1C241B] px-4 py-2 rounded-xl font-bold text-xs"><Plus size={14} className="inline mr-1" /> 12-Bottle Box</button></form>
-              <form action={addHalfDozenBox}><button type="submit" className="retro-btn w-full bg-[#E04F33] text-[#FFFDF9] px-4 py-2 rounded-xl font-bold text-xs"><Plus size={14} className="inline mr-1" /> 6-Bottle Box</button></form>
-              <button onClick={() => setShowNewRack(true)} className="retro-btn w-full bg-[#1C241B] text-[#F6F1E6] px-4 py-2 rounded-xl font-bold text-xs"><Plus size={14} className="inline mr-1" /> Custom Rack</button>
-            </div>
-          </>
-        ) : (
-          <form action={async (formData) => { await createCustomRack(formData); setShowNewRack(false) }} className="w-full min-w-[160px] flex flex-col gap-2">
-            <input name="name" placeholder="Rack Name" required className="w-full px-3 py-2 rounded-lg text-sm border-2 border-[#1C241B]" />
-            <input name="prefix" placeholder="Prefix (e.g. R2)" required className="w-full px-3 py-2 rounded-lg text-sm border-2 border-[#1C241B] uppercase" />
-            <div className="flex gap-2">
-              <input name="cols" type="number" placeholder="Cols" min={1} required className="w-1/2 px-3 py-2 rounded-lg text-sm border-2 border-[#1C241B]" />
-              <input name="rows" type="number" placeholder="Rows" min={1} required className="w-1/2 px-3 py-2 rounded-lg text-sm border-2 border-[#1C241B]" />
-            </div>
-            <div className="flex gap-2 mt-2">
-              <button type="button" onClick={() => setShowNewRack(false)} className="w-1/2 py-2 border-2 border-[#1C241B] rounded-lg font-bold text-xs">Cancel</button>
-              <button type="submit" className="w-1/2 py-2 bg-[#D4E44A] text-[#1C241B] border-2 border-[#1C241B] rounded-lg font-bold text-xs">Create</button>
-            </div>
-          </form>
-        )}
       </div>
-    </div>
+
+      {/* Global Fixed Tooltip Layer - Escapes all CSS overflow boundaries! */}
+      {tooltip && (
+        <div 
+          className="fixed z-[9999] pointer-events-none w-56 p-3.5 bg-[#1C241B] text-[#FFFDF9] text-center rounded-2xl shadow-[4px_4px_0px_0px_rgba(0,0,0,0.3)] border-2 border-[var(--border-ink)] animate-in fade-in zoom-in-95 duration-100"
+          style={{
+            left: tooltip.x,
+            top: tooltip.y,
+            transform: 'translate(-50%, -100%)' // Pushes the box up so the bottom point hits the Y coordinate
+          }}
+        >
+          <p style={{ fontFamily: 'var(--font-mono)' }} className="text-[10px] font-bold text-[#D4E44A] uppercase tracking-wider mb-1.5">Slot {tooltip.slotId}</p>
+          <p style={{ fontFamily: 'var(--font-display)' }} className="text-lg font-black leading-tight break-words whitespace-normal">{tooltip.bottle.winery}</p>
+          {tooltip.bottle.name && <p className="text-xs font-bold break-words whitespace-normal opacity-90 mt-1 italic">{tooltip.bottle.name}</p>}
+          <p className="text-xs font-semibold truncate opacity-90 mt-1">{tooltip.bottle.grapeVariety}</p>
+          <p className="text-[11px] font-medium opacity-75 mt-1.5 border-t border-white/20 pt-1.5">{tooltip.bottle.vintage || 'NV'} • {tooltip.bottle.color}</p>
+          
+          <div className="absolute top-full left-1/2 -translate-x-1/2 border-8 border-transparent border-t-[#1C241B]" />
+        </div>
+      )}
+    </>
   )
 }
