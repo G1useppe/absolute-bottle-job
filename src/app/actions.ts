@@ -235,5 +235,20 @@ export async function moveBottle(wineId: number, oldSlot: string, newSlot: strin
     data: { location: updatedSlots.join(', ') }
   })
 
-  revalidatePath('/')
+  export async function addLoosePile() {
+  const existing = await db.storageUnit.findFirst({ where: { prefix: 'LOOSE' } })
+  if (!existing) {
+    await db.storageUnit.create({
+      data: {
+        name: 'Loose Pile',
+        prefix: 'LOOSE',
+        rows: 1,
+        cols: 1, // These are ignored by the dynamic renderer
+        isPermanent: true,
+      },
+    })
+    revalidatePath('/')
+  }
 }
+
+
