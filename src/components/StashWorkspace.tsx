@@ -36,7 +36,6 @@ export default function StashWorkspace({ children }: { children: React.ReactNode
   const commitStash = async () => {
     if (!pendingWine || selectedSlots.length === 0) return
     
-    // Append the clicked slots as a comma-separated string to the form data
     pendingWine.set('location', selectedSlots.join(', '))
     pendingWine.set('quantity', selectedSlots.length.toString())
 
@@ -81,7 +80,7 @@ export default function StashWorkspace({ children }: { children: React.ReactNode
             <GrapeSearchSelect />
             <input name="styleCategory" placeholder="Style" className="theme-input p-2.5 rounded-xl text-sm font-semibold" />
             
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-3 gap-2">
               <input name="vintage" type="number" placeholder="Vintage" className="theme-input p-2.5 rounded-xl text-sm font-semibold" />
               <select name="color" className="theme-input p-2.5 rounded-xl text-sm font-bold cursor-pointer">
                 <option value="Red">Red</option>
@@ -91,6 +90,11 @@ export default function StashWorkspace({ children }: { children: React.ReactNode
                 <option value="Orange">Orange</option>
                 <option value="Sparkling">Sparkling</option>
                 <option value="Dessert">Dessert</option>
+              </select>
+              <select name="format" className="theme-input p-2.5 rounded-xl text-sm font-bold cursor-pointer" defaultValue="750ml">
+                <option value="375ml">375ml</option>
+                <option value="750ml">750ml</option>
+                <option value="1500ml">1.5L</option>
               </select>
             </div>
           </div>
