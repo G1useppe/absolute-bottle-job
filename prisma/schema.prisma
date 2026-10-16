@@ -1,3 +1,12 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL") // Or url = "file:./dev.db" if you don't use an .env file
+}
+
 model Wine {
   id            Int      @id @default(autoincrement())
   winery        String
@@ -11,8 +20,28 @@ model Wine {
   quantity      Int      @default(1)
   location      String?
   color         String   @default("Red")
-  format        String   @default("750ml") // <--- ADD THIS LINE
+  format        String   @default("750ml")
   dateAdded     DateTime @default(now())
-  
-  // (leave your other relations like PopLog untouched)
+  popLogs       PopLog[]
+}
+
+model PopLog {
+  id           Int      @id @default(autoincrement())
+  wineId       Int
+  wine         Wine     @relation(fields: [wineId], references: [id], onDelete: Cascade)
+  previousSlot String?
+  rating       Int?
+  pricePaid    Float?
+  tastingNotes String?
+  buyAgain     String?
+  poppedAt     DateTime @default(now())
+}
+
+model StorageUnit {
+  id          Int     @id @default(autoincrement())
+  name        String
+  prefix      String
+  rows        Int
+  cols        Int
+  isPermanent Boolean @default(false)
 }
