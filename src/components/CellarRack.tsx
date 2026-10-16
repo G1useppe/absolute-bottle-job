@@ -178,7 +178,6 @@ export default function CellarRack({
           const isLoose = unit.prefix === 'LOOSE'
           const needsScroll = !isLoose && unit.cols > 4
 
-          // Calculate Dynamic Loose Pile Slots
           let looseSlotCount = 1
           if (isLoose) {
             const looseKeys = Array.from(occupiedSlots.keys()).filter(k => k.startsWith('LOOSE-'))
