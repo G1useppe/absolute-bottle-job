@@ -16,6 +16,7 @@ export type WineUpdatePayload = {
   quantity: number
   location: string | null
   color: string
+  format: string
 }
 
 export async function addQuickBottle(formData: FormData) {
@@ -38,6 +39,7 @@ export async function addQuickBottle(formData: FormData) {
   const quantity = quantityRaw ? parseInt(quantityRaw, 10) : 1
   
   const color = formData.get('color') as string || 'Red'
+  const format = formData.get('format') as string || '750ml'
   const location = formData.get('location') as string | null
 
   await db.wine.create({
@@ -52,6 +54,7 @@ export async function addQuickBottle(formData: FormData) {
       drinkUntil,
       quantity,
       color,
+      format,
       location,
     }
   })
@@ -162,6 +165,7 @@ export async function saveBulkWineEdits(payload: WineUpdatePayload[]) {
           quantity: wine.quantity,
           location: wine.location,
           color: wine.color,
+          format: wine.format,
         }
       })
     )
