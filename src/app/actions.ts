@@ -226,7 +226,6 @@ export async function moveBottle(wineId: number, oldSlot: string, newSlot: strin
   const wine = await db.wine.findUnique({ where: { id: wineId } })
   if (!wine || !wine.location) return
 
-  // Split the current location string, replace the old slot with the new one, and rejoin
   const slots = wine.location.split(',').map(s => s.trim()).filter(s => s.length > 0)
   const updatedSlots = slots.map(s => s === oldSlot ? newSlot : s)
 
@@ -235,7 +234,10 @@ export async function moveBottle(wineId: number, oldSlot: string, newSlot: strin
     data: { location: updatedSlots.join(', ') }
   })
 
-  export async function addLoosePile() {
+  revalidatePath('/')
+}
+
+export async function addLoosePile() {
   const existing = await db.storageUnit.findFirst({ where: { prefix: 'LOOSE' } })
   if (!existing) {
     await db.storageUnit.create({
@@ -243,12 +245,10 @@ export async function moveBottle(wineId: number, oldSlot: string, newSlot: strin
         name: 'Loose Pile',
         prefix: 'LOOSE',
         rows: 1,
-        cols: 1, // These are ignored by the dynamic renderer
+        cols: 1, 
         isPermanent: true,
       },
     })
     revalidatePath('/')
   }
 }
-
-
