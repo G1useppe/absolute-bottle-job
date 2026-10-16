@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import React, { useState, useEffect } from 'react'
 import { Plus, PackagePlus, Settings, Trash2, Check, X } from 'lucide-react'
 import { 
   addStorageBox, 
@@ -61,7 +61,10 @@ export default function CellarRack({
 }: CellarRackProps) {
   const [editingId, setEditingId] = useState<number | null>(null)
   const [showNewRack, setShowNewRack] = useState(false)
-  const [tooltip, setTooltip] = useState<{ bottle: WineItem, slotId: string, x: number, y: number } | null>(null)
+  
+  const [tooltip, setTooltip] = useState<{ 
+    bottle: WineItem; slotId: string; x: number; y: number 
+  } | null>(null)
   
   const [draggedSlot, setDraggedSlot] = useState<string | null>(null)
   const [dragOverSlot, setDragOverSlot] = useState<string | null>(null)
@@ -82,7 +85,11 @@ export default function CellarRack({
     }
   })
 
-  const handleMouseEnter = (e: React.MouseEvent<HTMLDivElement>, bottle: WineItem, slotId: string) => {
+  const handleMouseEnter = (
+    e: React.MouseEvent<HTMLDivElement>, 
+    bottle: WineItem, 
+    slotId: string
+  ) => {
     if (draggedSlot) return
     const rect = e.currentTarget.getBoundingClientRect()
     setTooltip({
@@ -115,6 +122,24 @@ export default function CellarRack({
     const isDropTarget = dragOverSlot === slotId
 
     if (isEmpty) {
+      let buttonClasses = 'relative aspect-square w-10 h-10 sm:w-12 sm:h-12 rounded-full border-2 transition-all flex items-center justify-center shrink-0 '
+      
+      if (isStashing) {
+        buttonClasses += 'cursor-pointer hover:border-[#E04F33] hover:opacity-100 opacity-50 '
+      } else {
+        buttonClasses += 'cursor-default border-[var(--border-ink)] '
+      }
+
+      if (!isStashing && !isDropTarget && !isSelected) {
+        buttonClasses += 'opacity-20 '
+      }
+      if (isSelected) {
+        buttonClasses += 'bg-[#E04F33] border-[#E04F33] scale-110 shadow-lg opacity-100 '
+      }
+      if (isDropTarget) {
+        buttonClasses += 'bg-[#D4E44A]/30 border-[#D4E44A] scale-110 shadow-lg opacity-100 border-dashed '
+      }
+
       return (
         <button
           key={slotId}
@@ -129,13 +154,7 @@ export default function CellarRack({
           }}
           onDragLeave={() => setDragOverSlot(null)}
           onDrop={(e) => handleDrop(e, slotId)}
-          className={`
-            relative aspect-square w-10 h-10 sm:w-12 sm:h-12 rounded-full border-2 transition-all flex items-center justify-center shrink-0
-            ${isStashing ? 'cursor-pointer hover:border-[#E04F33] hover:opacity-100 opacity-50' : 'cursor-default border-[var(--border-ink)]'}
-            ${!isStashing && !isDropTarget && !isSelected ? 'opacity-20' : ''}
-            ${isSelected ? 'bg-[#E04F33] border-[#E04F33] scale-110 shadow-lg opacity-100' : ''}
-            ${isDropTarget ? 'bg-[#D4E44A]/30 border-[#D4E44A] scale-110 shadow-lg opacity-100 border-dashed' : ''}
-          `}
+          className={buttonClasses}
         >
           {isSelected && <Plus size={16} className="text-[#FFFDF9]" />}
         </button>
@@ -145,6 +164,22 @@ export default function CellarRack({
     const colorClass = badgeStyles[bottle.color] || badgeStyles.Red
     const isBeingDragged = draggedSlot === slotId
     
+    let dragClasses = 'aspect-square w-10 h-10 sm:w-12 sm:h-12 rounded-full border-2 border-[#1C241B] shrink-0 shadow-[2px_2px_0px_0px_#1C241B] transition-transform '
+    
+    if (!isStashing && !editingId) {
+      dragClasses += 'cursor-grab active:cursor-grabbing hover:scale-110 '
+    } else {
+      dragClasses += 'cursor-help '
+    }
+
+    if (isBeingDragged) {
+      dragClasses += 'opacity-30 scale-90 shadow-none '
+    } else {
+      dragClasses += 'opacity-90 '
+    }
+    
+    dragClasses += colorClass
+
     return (
       <div 
         key={slotId}
@@ -157,13 +192,7 @@ export default function CellarRack({
         onDragEnd={() => setDraggedSlot(null)}
         onMouseEnter={(e) => handleMouseEnter(e, bottle, slotId)}
         onMouseLeave={() => setTooltip(null)}
-        className={`
-          aspect-square w-10 h-10 sm:w-12 sm:h-12 rounded-full border-2 border-[#1C241B] shrink-0
-          shadow-[2px_2px_0px_0px_#1C241B] transition-transform 
-          ${!isStashing && !editingId ? 'cursor-grab active:cursor-grabbing hover:scale-110' : 'cursor-help'}
-          ${isBeingDragged ? 'opacity-30 scale-90 shadow-none' : 'opacity-90'} 
-          ${colorClass}
-        `} 
+        className={dragClasses} 
       />
     )
   }
@@ -171,7 +200,7 @@ export default function CellarRack({
   const hasLoosePile = units.some(u => u.prefix === 'LOOSE')
 
   return (
-    <>
+    <div className="w-full relative">
       <div className="flex flex-wrap items-start gap-6 sm:gap-8">
         {units.map((unit) => {
           const isEditing = editingId === unit.id
@@ -188,8 +217,10 @@ export default function CellarRack({
             looseSlotCount = maxIdx + 1
           }
 
+          const cardClass = `theme-card p-5 sm:p-8 rounded-3xl shrink-0 relative group ${isLoose ? 'w-full max-w-[420px]' : 'w-fit'}`
+
           return (
-            <div key={unit.id} className={`theme-card p-5 sm:p-8 rounded-3xl shrink-0 relative group ${isLoose ? 'w-full max-w-[420px]' : 'w-fit'}`}>
+            <div key={unit.id} className={cardClass}>
               {!isStashing && !isEditing && (
                 <button 
                   onClick={() => setEditingId(unit.id)}
@@ -215,7 +246,12 @@ export default function CellarRack({
                       <input name="rows" type="number" defaultValue={unit.rows} min={1} max={20} className="w-1/2 bg-white/10 px-3 py-1.5 rounded text-sm" placeholder="Rows" required />
                     </div>
                   )}
-                  {isLoose && <input type="hidden" name="cols" value={1} /><input type="hidden" name="rows" value={1} />}
+                  {isLoose && (
+                    <>
+                      <input type="hidden" name="cols" value={1} />
+                      <input type="hidden" name="rows" value={1} />
+                    </>
+                  )}
                   <div className="flex justify-between gap-2 mt-2">
                     <button type="button" onClick={() => { deleteStorageUnit(unit.id); setEditingId(null) }} className="p-2 bg-[#C93B2B] rounded text-white cursor-pointer"><Trash2 size={14} /></button>
                     <button type="submit" className="flex-1 bg-[#D4E44A] text-[#1C241B] rounded font-bold text-xs flex items-center justify-center gap-1 cursor-pointer"><Check size={14}/> Save</button>
@@ -268,7 +304,7 @@ export default function CellarRack({
                 {!hasLoosePile && (
                   <form action={addLoosePile}><button type="submit" className="retro-btn w-full bg-[#E9B842] text-[#1C241B] px-4 py-2 rounded-xl font-bold text-xs cursor-pointer"><Plus size={14} className="inline mr-1" /> Loose Pile</button></form>
                 )}
-                <button onClick={() => setShowNewRack(true)} className="retro-btn w-full bg-[#1C241B] text-[#F6F1E6] px-4 py-2 rounded-xl font-bold text-xs cursor-pointer"><Plus size={14} className="inline mr-1" /> Custom Rack</button>
+                <button type="button" onClick={() => setShowNewRack(true)} className="retro-btn w-full bg-[#1C241B] text-[#F6F1E6] px-4 py-2 rounded-xl font-bold text-xs cursor-pointer"><Plus size={14} className="inline mr-1" /> Custom Rack</button>
               </div>
             </>
           ) : (
@@ -301,6 +337,6 @@ export default function CellarRack({
           <div className="absolute top-full left-1/2 -translate-x-1/2 border-8 border-transparent border-t-[#1C241B]" />
         </div>
       )}
-    </>
+    </div>
   )
 }
