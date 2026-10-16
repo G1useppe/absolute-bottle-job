@@ -23,6 +23,7 @@ type WineItem = {
   quantity: number
   location: string | null
   color: string
+  format: string
 }
 
 type StorageUnit = {
@@ -164,7 +165,12 @@ export default function CellarRack({
     const colorClass = badgeStyles[bottle.color] || badgeStyles.Red
     const isBeingDragged = draggedSlot === slotId
     
-    let dragClasses = 'aspect-square w-10 h-10 sm:w-12 sm:h-12 rounded-full border-2 border-[#1C241B] shrink-0 shadow-[2px_2px_0px_0px_#1C241B] transition-transform '
+    // Scale logic based on format
+    let sizeClasses = 'w-10 h-10 sm:w-12 sm:h-12' // 750ml default
+    if (bottle.format === '375ml') sizeClasses = 'w-7 h-7 sm:w-9 sm:h-9'
+    if (bottle.format === '1500ml') sizeClasses = 'w-12 h-12 sm:w-14 sm:h-14 z-10'
+
+    let dragClasses = `aspect-square ${sizeClasses} rounded-full border-2 border-[#1C241B] shrink-0 shadow-[2px_2px_0px_0px_#1C241B] transition-transform `
     
     if (!isStashing && !editingId) {
       dragClasses += 'cursor-grab active:cursor-grabbing hover:scale-110 '
@@ -180,20 +186,22 @@ export default function CellarRack({
     
     dragClasses += colorClass
 
+    // Center the smaller/larger dots inside their grid cell using a wrapper
     return (
-      <div 
-        key={slotId}
-        draggable={!isStashing && !editingId}
-        onDragStart={(e) => {
-          e.dataTransfer.setData('text/plain', slotId)
-          setDraggedSlot(slotId)
-          setTooltip(null)
-        }}
-        onDragEnd={() => setDraggedSlot(null)}
-        onMouseEnter={(e) => handleMouseEnter(e, bottle, slotId)}
-        onMouseLeave={() => setTooltip(null)}
-        className={dragClasses} 
-      />
+      <div key={slotId} className="w-10 h-10 sm:w-12 sm:h-12 flex items-center justify-center shrink-0">
+        <div 
+          draggable={!isStashing && !editingId}
+          onDragStart={(e) => {
+            e.dataTransfer.setData('text/plain', slotId)
+            setDraggedSlot(slotId)
+            setTooltip(null)
+          }}
+          onDragEnd={() => setDraggedSlot(null)}
+          onMouseEnter={(e) => handleMouseEnter(e, bottle, slotId)}
+          onMouseLeave={() => setTooltip(null)}
+          className={dragClasses} 
+        />
+      </div>
     )
   }
 
@@ -268,13 +276,13 @@ export default function CellarRack({
 
               {isLoose ? (
                 <div className="pt-8 pb-4">
-                  <div className="flex flex-wrap gap-2 sm:gap-3">
+                  <div className="flex flex-wrap gap-2 sm:gap-3 items-center">
                     {Array.from({ length: looseSlotCount }).map((_, i) => renderSlot(`LOOSE-${i + 1}`))}
                   </div>
                 </div>
               ) : (
                 <div className={`${needsScroll ? 'overflow-x-auto pb-4 px-1 -mx-1' : 'pb-4'}`}>
-                  <div className="grid gap-2 sm:gap-3 min-w-max" style={{ gridTemplateColumns: `repeat(${unit.cols}, minmax(40px, 1fr))` }}>
+                  <div className="grid gap-2 sm:gap-3 min-w-max items-center justify-items-center" style={{ gridTemplateColumns: `repeat(${unit.cols}, minmax(40px, 1fr))` }}>
                     {Array.from({ length: unit.rows }).map((_, rowIndex) => {
                       const rowLetter = String.fromCharCode(65 + rowIndex)
                       return Array.from({ length: unit.cols }).map((_, colIndex) => {
@@ -333,7 +341,9 @@ export default function CellarRack({
           <p style={{ fontFamily: 'var(--font-display)' }} className="text-lg font-black leading-tight break-words whitespace-normal">{tooltip.bottle.winery}</p>
           {tooltip.bottle.name && <p className="text-xs font-bold break-words whitespace-normal opacity-90 mt-1 italic">{tooltip.bottle.name}</p>}
           <p className="text-xs font-semibold truncate opacity-90 mt-1">{tooltip.bottle.grapeVariety}</p>
-          <p className="text-[11px] font-medium opacity-75 mt-1.5 border-t border-white/20 pt-1.5">{tooltip.bottle.vintage || 'NV'} • {tooltip.bottle.color}</p>
+          <p className="text-[11px] font-medium opacity-75 mt-1.5 border-t border-white/20 pt-1.5">
+            {tooltip.bottle.vintage || 'NV'} • {tooltip.bottle.color} • {tooltip.bottle.format || '750ml'}
+          </p>
           <div className="absolute top-full left-1/2 -translate-x-1/2 border-8 border-transparent border-t-[#1C241B]" />
         </div>
       )}
