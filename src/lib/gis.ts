@@ -622,7 +622,7 @@ export const WINE_GI_GROUPS: GiGroup[] = [
     ],
   },
   {
-    regionGroup: 'United States, Argentina, Chile & South Africa',
+    regionGroup: 'United States, Argentina, Uruguay, Chile & South Africa',
     gis: [
       'Napa Valley',
       'Sonoma Coast / Russian River Valley / Sonoma',
@@ -646,6 +646,7 @@ export const WINE_GI_GROUPS: GiGroup[] = [
       'Hemel-en-Aarde (Walker Bay)',
       'Constantia',
       'Franschhoek / Paarl',
+      'Maldonado',
       'Elgin',
     ],
   },
