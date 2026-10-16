@@ -44,9 +44,26 @@ export default function DiscoHeader({
   }
 
   return (
-    <header className="mb-10">
-      <div className="theme-card rounded-3xl p-6 md:p-8 relative overflow-hidden">
+    <header className="mb-10 relative">
+      <div className="botanical-overlay" /> {/* Subtle Tile Backdrop */}
+      
+      <div className="theme-card bg-botanical-monochrome rounded-3xl p-6 md:p-8 relative overflow-hidden border-2 border-[var(--border-ink)] shadow-[4px_4px_0px_0px_var(--border-ink)]">
+        
+        {/* OTEC CONSULTING BRAND (Discreet Top Banner) */}
+        <div className="flex justify-between items-center pb-4 mb-4 border-b border-[var(--border-ink)] opacity-75">
+          <div className="flex items-center gap-1.5 text-[10px] font-bold tracking-widest text-[#7D8C6E]">
+            <svg viewBox="0 0 24 24" className="w-3.5 h-3.5 fill-[#7D8C6E]" xmlns="http://www.w3.org/2000/svg">
+              <path d="M12 2L2 22h20L12 2zm0 3.5L18.5 19H5.5L12 5.5z" />
+            </svg>
+            <span>OTEC CONSULTING</span>
+          </div>
+          <span style={{ fontFamily: 'var(--font-mono)' }} className="text-[9px] font-bold opacity-50 uppercase">
+            CELLAR LEDGER v1.2
+          </span>
+        </div>
+
         <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6 relative z-10">
+          
           {/* Left: Minimal Bottle Emblem + Title */}
           <div className="flex items-center gap-5">
             <Link
@@ -59,62 +76,12 @@ export default function DiscoHeader({
                 fill="none"
                 xmlns="http://www.w3.org/2000/svg"
               >
-                <rect
-                  x="27"
-                  y="28"
-                  width="26"
-                  height="42"
-                  rx="6"
-                  fill="#1C241B"
-                  stroke="#F6F1E6"
-                  strokeWidth="2.5"
-                />
-                <rect
-                  x="35"
-                  y="10"
-                  width="10"
-                  height="20"
-                  rx="2"
-                  fill="#1C241B"
-                  stroke="#F6F1E6"
-                  strokeWidth="2.5"
-                />
-                <rect
-                  x="34"
-                  y="8"
-                  width="12"
-                  height="7"
-                  rx="1.5"
-                  fill="#D4E44A"
-                  stroke="#1C241B"
-                  strokeWidth="2"
-                />
-                <rect
-                  x="31"
-                  y="38"
-                  width="18"
-                  height="18"
-                  rx="2"
-                  fill="#F6F1E6"
-                />
-                <line
-                  x1="35"
-                  y1="44"
-                  x2="45"
-                  y2="44"
-                  stroke="#1C241B"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                />
-                <line
-                  x1="37"
-                  y1="49"
-                  x2="43"
-                  y2="49"
-                  stroke="#E04F33"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                />
+                <rect x="27" y="28" width="26" height="42" rx="6" fill="#1C241B" stroke="#F6F1E6" strokeWidth="2.5" />
+                <rect x="35" y="10" width="10" height="20" rx="2" fill="#1C241B" stroke="#F6F1E6" strokeWidth="2.5" />
+                <rect x="34" y="8" width="12" height="7" rx="1.5" fill="#D4E44A" stroke="#1C241B" strokeWidth="2" />
+                <rect x="31" y="38" width="18" height="18" rx="2" fill="#F6F1E6" />
+                <line x1="35" y1="44" x2="45" y2="44" stroke="#1C241B" strokeWidth="2" strokeLinecap="round" />
+                <line x1="37" y1="49" x2="43" y2="49" stroke="#E04F33" strokeWidth="2" strokeLinecap="round" />
               </svg>
             </Link>
 
@@ -122,26 +89,23 @@ export default function DiscoHeader({
               <div className="flex flex-wrap items-center gap-2 mb-1">
                 <span
                   style={{ fontFamily: 'var(--font-mono)' }}
-                  className="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#D4E44A] text-[#1C241B] border-2 border-[#1C241B]"
+                  className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#7D8C6E]/20 text-[#7D8C6E] border border-[#7D8C6E]/30"
                 >
-                  {isArchive ? 'Popped Corks Archive' : isDashboard ? 'Analytics Dashboard' : 'House Cellar Ledger'}
+                  {isArchive ? 'Popped Corks Archive' : isDashboard ? 'Cellar Dashboard' : 'Cellar Ledger'}
                 </span>
-                <span
-                  style={{ fontFamily: 'var(--font-mono)' }}
-                  className="text-xs opacity-75"
-                >
-                  • EST. HOME SERVER
+                <span style={{ fontFamily: 'var(--font-mono)' }} className="text-[10px] opacity-60">
+                  • NATURAL INSPIRED
                 </span>
               </div>
 
               <h1
                 style={{ fontFamily: 'var(--font-display)' }}
-                className="text-3xl sm:text-5xl font-black tracking-tight leading-none"
+                className="text-3xl sm:text-4xl font-black tracking-tight leading-none"
               >
                 Absolute Bottle Job
               </h1>
 
-              <p className="text-sm mt-2 opacity-80 font-medium">
+              <p className="text-xs mt-2 opacity-80 font-medium">
                 <span
                   style={{ fontFamily: 'var(--font-mono)' }}
                   className="font-bold underline decoration-2 decoration-[#E04F33]"
@@ -161,7 +125,7 @@ export default function DiscoHeader({
             </div>
           </div>
 
-          {/* Right: Page Navigation + Cream / Olive Mode Toggle */}
+          {/* Right: Page Navigation + Theme Toggle */}
           <div className="flex flex-wrap items-center gap-3 self-end lg:self-center">
             <Link
               href="/"
@@ -218,7 +182,7 @@ export default function DiscoHeader({
               ) : (
                 <>
                   <Moon size={15} strokeWidth={2.5} />
-                  <span>Olive Mode</span>
+                  <span>Dark Olive</span>
                 </>
               )}
             </button>
