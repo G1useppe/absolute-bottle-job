@@ -541,7 +541,7 @@ export default function BottleLineup({ wines }: { wines: WineItem[] }) {
                           className="w-full px-2 py-2 bg-transparent text-center font-bold focus:outline-none focus:bg-[#D4E44A]/30"
                         />
                       </td>
-                      <td className="p-0 border-r border-[var(--border-ink)]">
+                      <td className="p-0 border-r border-[var(--border-ink)] relative">
                         <input
                           type="text"
                           value={row.location || ''}
@@ -551,7 +551,15 @@ export default function BottleLineup({ wines }: { wines: WineItem[] }) {
                           }
                           onKeyDown={handleKeyDownInCell}
                           style={{ fontFamily: 'var(--font-mono)' }}
-                          className="w-full px-2.5 py-2 bg-transparent font-bold uppercase focus:outline-none focus:bg-[#D4E44A]/30"
+                          className={`w-full px-2.5 py-2 bg-transparent font-bold uppercase focus:outline-none focus:bg-[#D4E44A]/30 ${
+                            (row.location
+                              ? row.location
+                                  .split(',')
+                                  .filter((s) => s.trim().length > 0).length
+                              : 0) !== Number(row.quantity)
+                              ? 'bg-[#C93B2B]/25 text-[#C93B2B] underline decoration-wavy'
+                              : ''
+                          }`}
                         />
                       </td>
                       <td className="py-1 px-2 text-center">
