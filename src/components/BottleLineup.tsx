@@ -33,6 +33,7 @@ type WineItem = {
   quantity: number
   location: string | null
   color: string
+  format: string
 }
 
 const WINE_COLORS = [
@@ -79,7 +80,8 @@ export default function BottleLineup({ wines }: { wines: WineItem[] }) {
         Number(d.drinkUntil || 0) !== Number(orig.drinkUntil || 0) ||
         Number(d.quantity) !== Number(orig.quantity) ||
         (d.location || '') !== (orig.location || '') ||
-        d.color !== orig.color
+        d.color !== orig.color ||
+        d.format !== orig.format
 
       if (isDifferent) set.add(orig.id)
     })
@@ -92,7 +94,7 @@ export default function BottleLineup({ wines }: { wines: WineItem[] }) {
     if (!q) return baseList
     return baseList.filter((w) => {
       const hay = normalizeGiSearch(
-        `${w.winery} ${w.name || ''} ${w.gi} ${w.grapeVariety} ${w.styleCategory} ${w.vintage || ''} ${w.location || ''} ${w.color}`
+        `${w.winery} ${w.name || ''} ${w.gi} ${w.grapeVariety} ${w.styleCategory} ${w.vintage || ''} ${w.location || ''} ${w.color} ${w.format || ''}`
       )
       return hay.includes(q)
     })
@@ -139,7 +141,7 @@ export default function BottleLineup({ wines }: { wines: WineItem[] }) {
       )
       if (!matchedGi) {
         setErrorMsg(
-          `Row #${row.id} (${row.winery}): "${row.gi}" is not a recognized Official GI. Pick a match from the GI suggestions.`
+          `Row #${row.id} (${row.winery}): "${row.gi}" is not a recognized Official GI.`
         )
         return
       }
@@ -157,6 +159,7 @@ export default function BottleLineup({ wines }: { wines: WineItem[] }) {
         quantity: Number(row.quantity),
         location: row.location,
         color: row.color,
+        format: row.format || '750ml',
       })
     }
 
@@ -318,48 +321,25 @@ export default function BottleLineup({ wines }: { wines: WineItem[] }) {
           )}
 
           <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-left min-w-[1180px]">
+            <table className="w-full border-collapse text-left min-w-[1260px]">
               <thead>
                 <tr
                   style={{ fontFamily: 'var(--font-mono)' }}
                   className="border-b-2 border-[var(--border-ink)] text-[11px] uppercase tracking-wider opacity-80 theme-recessed"
                 >
-                  <th className="py-2.5 px-3 border-r border-[var(--border-ink)] w-12 text-center">
-                    ID
-                  </th>
-                  <th className="py-2.5 px-3 border-r border-[var(--border-ink)] min-w-[155px]">
-                    Producer / Estate
-                  </th>
-                  <th className="py-2.5 px-3 border-r border-[var(--border-ink)] min-w-[130px]">
-                    Cuvée
-                  </th>
-                  <th className="py-2.5 px-3 border-r border-[var(--border-ink)] min-w-[180px]">
-                    Official GI
-                  </th>
-                  <th className="py-2.5 px-3 border-r border-[var(--border-ink)] min-w-[150px]">
-                    Grape / Blend
-                  </th>
-                  <th className="py-2.5 px-3 border-r border-[var(--border-ink)] min-w-[110px]">
-                    Style
-                  </th>
-                  <th className="py-2.5 px-3 border-r border-[var(--border-ink)] w-20 text-center">
-                    Vintage
-                  </th>
-                  <th className="py-2.5 px-3 border-r border-[var(--border-ink)] w-20 text-center">
-                    From
-                  </th>
-                  <th className="py-2.5 px-3 border-r border-[var(--border-ink)] w-20 text-center">
-                    Until
-                  </th>
-                  <th className="py-2.5 px-3 border-r border-[var(--border-ink)] w-28">
-                    Color
-                  </th>
-                  <th className="py-2.5 px-3 border-r border-[var(--border-ink)] w-16 text-center">
-                    Qty
-                  </th>
-                  <th className="py-2.5 px-3 border-r border-[var(--border-ink)] min-w-[120px]">
-                    Slots
-                  </th>
+                  <th className="py-2.5 px-3 border-r border-[var(--border-ink)] w-12 text-center">ID</th>
+                  <th className="py-2.5 px-3 border-r border-[var(--border-ink)] min-w-[155px]">Producer / Estate</th>
+                  <th className="py-2.5 px-3 border-r border-[var(--border-ink)] min-w-[130px]">Cuvée</th>
+                  <th className="py-2.5 px-3 border-r border-[var(--border-ink)] min-w-[180px]">Official GI</th>
+                  <th className="py-2.5 px-3 border-r border-[var(--border-ink)] min-w-[150px]">Grape / Blend</th>
+                  <th className="py-2.5 px-3 border-r border-[var(--border-ink)] min-w-[110px]">Style</th>
+                  <th className="py-2.5 px-3 border-r border-[var(--border-ink)] w-20 text-center">Vintage</th>
+                  <th className="py-2.5 px-3 border-r border-[var(--border-ink)] w-20 text-center">From</th>
+                  <th className="py-2.5 px-3 border-r border-[var(--border-ink)] w-20 text-center">Until</th>
+                  <th className="py-2.5 px-3 border-r border-[var(--border-ink)] w-24">Color</th>
+                  <th className="py-2.5 px-3 border-r border-[var(--border-ink)] w-24">Format</th>
+                  <th className="py-2.5 px-3 border-r border-[var(--border-ink)] w-16 text-center">Qty</th>
+                  <th className="py-2.5 px-3 border-r border-[var(--border-ink)] min-w-[120px]">Slots</th>
                   <th className="py-2.5 px-3 w-20 text-center">Delete</th>
                 </tr>
               </thead>
@@ -388,9 +368,7 @@ export default function BottleLineup({ wines }: { wines: WineItem[] }) {
                         <input
                           type="text"
                           value={row.winery}
-                          onChange={(e) =>
-                            handleCellChange(orig.id, 'winery', e.target.value)
-                          }
+                          onChange={(e) => handleCellChange(orig.id, 'winery', e.target.value)}
                           onKeyDown={handleKeyDownInCell}
                           className="w-full px-2.5 py-2 bg-transparent font-bold focus:outline-none focus:bg-[#D4E44A]/30"
                         />
@@ -400,9 +378,7 @@ export default function BottleLineup({ wines }: { wines: WineItem[] }) {
                           type="text"
                           value={row.name || ''}
                           placeholder="—"
-                          onChange={(e) =>
-                            handleCellChange(orig.id, 'name', e.target.value)
-                          }
+                          onChange={(e) => handleCellChange(orig.id, 'name', e.target.value)}
                           onKeyDown={handleKeyDownInCell}
                           className="w-full px-2.5 py-2 bg-transparent font-medium focus:outline-none focus:bg-[#D4E44A]/30"
                         />
@@ -412,9 +388,7 @@ export default function BottleLineup({ wines }: { wines: WineItem[] }) {
                           type="text"
                           list="official-gi-datalist"
                           value={row.gi}
-                          onChange={(e) =>
-                            handleCellChange(orig.id, 'gi', e.target.value)
-                          }
+                          onChange={(e) => handleCellChange(orig.id, 'gi', e.target.value)}
                           onKeyDown={handleKeyDownInCell}
                           className={`w-full px-2.5 py-2 bg-transparent font-semibold focus:outline-none focus:bg-[#D4E44A]/30 ${
                             !isGiValid
@@ -428,13 +402,7 @@ export default function BottleLineup({ wines }: { wines: WineItem[] }) {
                           type="text"
                           list="official-grape-datalist"
                           value={row.grapeVariety}
-                          onChange={(e) =>
-                            handleCellChange(
-                              orig.id,
-                              'grapeVariety',
-                              e.target.value
-                            )
-                          }
+                          onChange={(e) => handleCellChange(orig.id, 'grapeVariety', e.target.value)}
                           onKeyDown={handleKeyDownInCell}
                           className="w-full px-2.5 py-2 bg-transparent font-medium focus:outline-none focus:bg-[#D4E44A]/30"
                         />
@@ -443,13 +411,7 @@ export default function BottleLineup({ wines }: { wines: WineItem[] }) {
                         <input
                           type="text"
                           value={row.styleCategory}
-                          onChange={(e) =>
-                            handleCellChange(
-                              orig.id,
-                              'styleCategory',
-                              e.target.value
-                            )
-                          }
+                          onChange={(e) => handleCellChange(orig.id, 'styleCategory', e.target.value)}
                           onKeyDown={handleKeyDownInCell}
                           className="w-full px-2.5 py-2 bg-transparent font-medium focus:outline-none focus:bg-[#D4E44A]/30"
                         />
@@ -459,13 +421,7 @@ export default function BottleLineup({ wines }: { wines: WineItem[] }) {
                           type="number"
                           value={row.vintage || ''}
                           placeholder="NV"
-                          onChange={(e) =>
-                            handleCellChange(
-                              orig.id,
-                              'vintage',
-                              e.target.value ? Number(e.target.value) : null
-                            )
-                          }
+                          onChange={(e) => handleCellChange(orig.id, 'vintage', e.target.value ? Number(e.target.value) : null)}
                           onKeyDown={handleKeyDownInCell}
                           style={{ fontFamily: 'var(--font-mono)' }}
                           className="w-full px-2 py-2 bg-transparent text-center font-bold focus:outline-none focus:bg-[#D4E44A]/30"
@@ -476,13 +432,7 @@ export default function BottleLineup({ wines }: { wines: WineItem[] }) {
                           type="number"
                           value={row.drinkFrom || ''}
                           placeholder="Auto"
-                          onChange={(e) =>
-                            handleCellChange(
-                              orig.id,
-                              'drinkFrom',
-                              e.target.value ? Number(e.target.value) : null
-                            )
-                          }
+                          onChange={(e) => handleCellChange(orig.id, 'drinkFrom', e.target.value ? Number(e.target.value) : null)}
                           onKeyDown={handleKeyDownInCell}
                           style={{ fontFamily: 'var(--font-mono)' }}
                           className="w-full px-2 py-2 bg-transparent text-center font-bold focus:outline-none focus:bg-[#D4E44A]/30"
@@ -493,13 +443,7 @@ export default function BottleLineup({ wines }: { wines: WineItem[] }) {
                           type="number"
                           value={row.drinkUntil || ''}
                           placeholder="Auto"
-                          onChange={(e) =>
-                            handleCellChange(
-                              orig.id,
-                              'drinkUntil',
-                              e.target.value ? Number(e.target.value) : null
-                            )
-                          }
+                          onChange={(e) => handleCellChange(orig.id, 'drinkUntil', e.target.value ? Number(e.target.value) : null)}
                           onKeyDown={handleKeyDownInCell}
                           style={{ fontFamily: 'var(--font-mono)' }}
                           className="w-full px-2 py-2 bg-transparent text-center font-bold focus:outline-none focus:bg-[#D4E44A]/30"
@@ -508,20 +452,23 @@ export default function BottleLineup({ wines }: { wines: WineItem[] }) {
                       <td className="p-0 border-r border-[var(--border-ink)]">
                         <select
                           value={row.color}
-                          onChange={(e) =>
-                            handleCellChange(orig.id, 'color', e.target.value)
-                          }
+                          onChange={(e) => handleCellChange(orig.id, 'color', e.target.value)}
                           className="w-full px-2 py-2 bg-transparent font-bold focus:outline-none focus:bg-[#D4E44A]/30 cursor-pointer"
                         >
                           {WINE_COLORS.map((c) => (
-                            <option
-                              key={c}
-                              value={c}
-                              className="bg-[#1C241B] text-[#F6F1E6]"
-                            >
-                              {c}
-                            </option>
+                            <option key={c} value={c} className="bg-[#1C241B] text-[#F6F1E6]">{c}</option>
                           ))}
+                        </select>
+                      </td>
+                      <td className="p-0 border-r border-[var(--border-ink)]">
+                        <select
+                          value={row.format || '750ml'}
+                          onChange={(e) => handleCellChange(orig.id, 'format', e.target.value)}
+                          className="w-full px-2 py-2 bg-transparent font-bold focus:outline-none focus:bg-[#D4E44A]/30 cursor-pointer"
+                        >
+                          <option value="375ml" className="bg-[#1C241B] text-[#F6F1E6]">375ml</option>
+                          <option value="750ml" className="bg-[#1C241B] text-[#F6F1E6]">750ml</option>
+                          <option value="1500ml" className="bg-[#1C241B] text-[#F6F1E6]">1.5L</option>
                         </select>
                       </td>
                       <td className="p-0 border-r border-[var(--border-ink)]">
@@ -529,13 +476,7 @@ export default function BottleLineup({ wines }: { wines: WineItem[] }) {
                           type="number"
                           min={0}
                           value={row.quantity}
-                          onChange={(e) =>
-                            handleCellChange(
-                              orig.id,
-                              'quantity',
-                              Number(e.target.value)
-                            )
-                          }
+                          onChange={(e) => handleCellChange(orig.id, 'quantity', Number(e.target.value))}
                           onKeyDown={handleKeyDownInCell}
                           style={{ fontFamily: 'var(--font-mono)' }}
                           className="w-full px-2 py-2 bg-transparent text-center font-bold focus:outline-none focus:bg-[#D4E44A]/30"
@@ -546,16 +487,12 @@ export default function BottleLineup({ wines }: { wines: WineItem[] }) {
                           type="text"
                           value={row.location || ''}
                           placeholder="Unassigned"
-                          onChange={(e) =>
-                            handleCellChange(orig.id, 'location', e.target.value)
-                          }
+                          onChange={(e) => handleCellChange(orig.id, 'location', e.target.value)}
                           onKeyDown={handleKeyDownInCell}
                           style={{ fontFamily: 'var(--font-mono)' }}
                           className={`w-full px-2.5 py-2 bg-transparent font-bold uppercase focus:outline-none focus:bg-[#D4E44A]/30 ${
                             (row.location
-                              ? row.location
-                                  .split(',')
-                                  .filter((s) => s.trim().length > 0).length
+                              ? row.location.split(',').filter((s) => s.trim().length > 0).length
                               : 0) !== Number(row.quantity)
                               ? 'bg-[#C93B2B]/25 text-[#C93B2B] underline decoration-wavy'
                               : ''
@@ -564,20 +501,11 @@ export default function BottleLineup({ wines }: { wines: WineItem[] }) {
                       </td>
                       <td className="py-1 px-2 text-center">
                         {confirmDeleteId === orig.id ? (
-                          <button
-                            type="button"
-                            onClick={() => deleteBottle(orig.id)}
-                            className="px-2 py-1 rounded bg-[#C93B2B] text-[#FFFDF9] text-[10px] font-bold uppercase cursor-pointer"
-                          >
+                          <button type="button" onClick={() => deleteBottle(orig.id)} className="px-2 py-1 rounded bg-[#C93B2B] text-[#FFFDF9] text-[10px] font-bold uppercase cursor-pointer">
                             Confirm?
                           </button>
                         ) : (
-                          <button
-                            type="button"
-                            onClick={() => setConfirmDeleteId(orig.id)}
-                            className="p-1.5 opacity-60 hover:opacity-100 hover:text-[#C93B2B] cursor-pointer"
-                            title="Delete row"
-                          >
+                          <button type="button" onClick={() => setConfirmDeleteId(orig.id)} className="p-1.5 opacity-60 hover:opacity-100 hover:text-[#C93B2B] cursor-pointer" title="Delete row">
                             <Trash2 size={14} />
                           </button>
                         )}
